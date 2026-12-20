@@ -1,5 +1,6 @@
 import { readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { constants } from '../constants';
 import { isDockableName } from './isDockableName';
 
 export type ListFilesArgs = {
@@ -25,7 +26,8 @@ export const listFiles = ({ rootDir, paths }: ListFilesArgs) => {
 
     if (pathStat.isDirectory()) {
       for (const entry of readdirSync(path, { withFileTypes: true })) {
-        if (isDockableName({ name: entry.name }) && (entry.isFile() || entry.isDirectory())) {
+        // Hidden folders (`.claude/…`) are searched; hidden files (`.DS_Store`) are never docked.
+        if ((entry.isFile() && isDockableName({ name: entry.name })) || (entry.isDirectory() && !constants.IGNORED_NAMES.has(entry.name))) {
           pending.push(join(path, entry.name));
         }
       }

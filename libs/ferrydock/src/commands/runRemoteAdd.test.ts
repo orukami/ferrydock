@@ -30,7 +30,32 @@ test('Should not create a dock directory on a disk that is not connected', async
 
   runInit({ rootDir, project: 'film' });
 
-  await expect(runRemoteAdd({ rootDir, name: 'wd', remote: { type: 'local', path: join(volumeRoot, 'WD_4TB', 'ferrydock') } })).rejects.toThrow('Is the disk connected?');
+  await expect(runRemoteAdd({ rootDir, name: 'wd', remote: { type: 'local', path: join(volumeRoot, 'WD_4TB', 'ferrydock') }, volumeRoots: [volumeRoot] })).rejects.toThrow(
+    `${join(volumeRoot, 'WD_4TB')} does not exist. Is the disk connected?`,
+  );
 
   expect(existsSync(join(volumeRoot, 'WD_4TB'))).toBe(false);
+});
+
+test('Should create the dock directory at any depth on a mounted disk and note a path ending in the project name', async () => {
+  const rootDir = mkdtempSync(join(tmpdir(), 'ferrydock-'));
+  const volumeRoot = mkdtempSync(join(tmpdir(), 'ferrydock-volumes-'));
+  const messages: string[] = [];
+
+  mkdirSync(join(volumeRoot, 'ADATA 1TB'));
+  runInit({ rootDir, project: 'film' });
+
+  await runRemoteAdd({
+    rootDir,
+    name: 'adata',
+    remote: { type: 'local', path: join(volumeRoot, 'ADATA 1TB', 'ferrydock', 'film') },
+    volumeRoots: [volumeRoot],
+    log: (message) => messages.push(message),
+  });
+
+  expect(existsSync(join(volumeRoot, 'ADATA 1TB', 'ferrydock', 'film', '.ferrydock-remote.json'))).toBe(true);
+
+  expect(messages).toEqual([
+    `Note: files will go to ${join(volumeRoot, 'ADATA 1TB', 'ferrydock', 'film')}/film/…; a remote holds every project, each in its own folder, so it usually points at the folder above.`,
+  ]);
 });

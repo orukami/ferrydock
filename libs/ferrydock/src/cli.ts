@@ -16,7 +16,7 @@ import { parseRemoteInput } from './utils/parseRemoteInput';
 
 const usage = `Usage: ferrydock <command> [options]
 
-  init [--project <name>] [--min-copies <n>]   Create ${constants.CONFIG_NAME} here.
+  init [--project <name>] [--min-copies <n>]   Create ${constants.CONFIG_NAME} here (project: the repository's name).
   remote add <name> <path> [--primary]         Add a local dock directory (an external disk). The first remote is
                                                primary: add copies there; the others are filled by sync.
   remote add <name> --type <type> <key>=<value>…  Add a remote of any connector, built in or from "connectors".
@@ -88,6 +88,7 @@ const main = async () => {
         remote: parseRemoteInput({ settings, type: values.type }),
         primary: values.primary,
         volumeRoots,
+        log,
       });
 
       console.info(`Added remote "${name}" (${entry.type}${entry.primary ? ', primary' : ''}).`);

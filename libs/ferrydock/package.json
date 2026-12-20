@@ -1,6 +1,6 @@
 {
   "name": "ferrydock",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Dock large files (RAW video) on your own disks and NAS: a small pointer next to each file goes into git, the file itself to readable folders on the drives you name.",
   "license": "MIT",
   "repository": {

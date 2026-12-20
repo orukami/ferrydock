@@ -1,14 +1,15 @@
 import { writeJsonAtomic } from 'ferrydock/core';
 import { existsSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 import { constants } from '../constants';
 import { configSchema } from '../schemas/configSchema';
 import { nameSchema } from '../schemas/nameSchema';
+import { getRepositoryName } from '../utils/getRepositoryName';
 import { updateGitignore } from '../utils/updateGitignore';
 
 export type RunInitArgs = {
   rootDir: string;
-  // Folder name on the remotes; defaults to the repository directory's name.
+  // Folder name on the remotes; defaults to the repository's name (from origin), the same in every worktree.
   project?: string;
   minCopies?: number;
 };
@@ -21,7 +22,7 @@ export const runInit = ({ rootDir, project, minCopies }: RunInitArgs) => {
     throw new Error(`${configPath} already exists.`);
   }
 
-  const projectName = project ?? basename(rootDir);
+  const projectName = project ?? getRepositoryName({ rootDir });
   const parsedProject = nameSchema.safeParse(projectName);
 
   if (!parsedProject.success) {

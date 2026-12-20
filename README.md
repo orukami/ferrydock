@@ -31,7 +31,9 @@ ferrydock status
 }
 ```
 
-- `project`: the folder on every remote, so a file lands at `<remote path>/<project>/<path in the repository>`, e.g. `/Volumes/WD_4TB/ferrydock/Film_2026/raw/den1/A001_C004.braw`.
+- `project`: the folder on every remote, so a file lands at `<remote path>/<project>/<path in the repository>`, e.g. `/Volumes/WD_4TB/ferrydock/Film_2026/raw/den1/A001_C004.braw`. `init` takes the repository's name (from `origin`, else the folder holding `.git`), so every worktree of one repository shares it.
+- A remote's `path` is the root for every project on that disk (`/Volumes/WD_4TB/ferrydock`), not the project's own folder; `remote add` notes a path that ends in the project name. On a mounted disk the folders are created at any depth; a disk that is not mounted is refused.
+- Paths on the disks mirror the repository, hidden folders included: a file in `.claude/raw/` lands in `<project>/.claude/raw/`, which Finder hides until you press ⌘⇧. (Cmd+Shift+period).
 - `minCopies`: verified copies a file needs before `drop` removes it locally.
 - A `local` remote is recognised by the marker `.ferrydock-remote.json` (with its `id`) in its dock directory: first at `path`, then at the same path under every other mounted volume, so `/Volumes/WD_4TB 1` or a renamed disk still works. One disk can serve several repositories.
 - `track`: globs from the repository root (picomatch: `**`, `*`, `{mov,braw}`) of the files ferrydock looks after. `ferrydock add` without paths docks every matching file that has no pointer yet, and `status` lists them as not docked. Other files, like `notes.txt` next to the clips, stay in git. `.gitignore` still gets exact paths, never these globs, so a file that is not backed up yet never disappears from `git status`.

@@ -66,3 +66,24 @@ test('Should list files matching track that have no pointer yet', async () => {
 
   expect((await runStatus({ rootDir, paths: ['footage/docked.mov'], volumeRoots: [volumeRoot] })).undocked).toEqual([]);
 });
+
+test('Should find pointers and tracked files inside hidden folders', async () => {
+  const rootDir = mkdtempSync(join(tmpdir(), 'ferrydock-'));
+  const volumeRoot = mkdtempSync(join(tmpdir(), 'ferrydock-volumes-'));
+
+  mkdirSync(join(volumeRoot, 'DiskA'));
+  mkdirSync(join(rootDir, '.claude', 'raw'), { recursive: true });
+  writeFileSync(join(rootDir, '.claude', 'raw', 'docked.mov'), randomBytes(1024));
+  writeFileSync(join(rootDir, '.claude', 'raw', 'new.mov'), randomBytes(1024));
+  writeFileSync(join(rootDir, '.claude', 'raw', '.DS_Store'), 'junk');
+  runInit({ rootDir, project: 'film' });
+  writeFileSync(join(rootDir, 'ferrydock.config.json'), JSON.stringify({ ...JSON.parse(readFileSync(join(rootDir, 'ferrydock.config.json'), 'utf8')), track: ['.claude/**/*.mov'] }));
+  await runRemoteAdd({ rootDir, name: 'a', remote: { type: 'local', path: join(volumeRoot, 'DiskA', 'dock') } });
+  await runAdd({ rootDir, paths: ['.claude/raw/docked.mov'], volumeRoots: [volumeRoot], preview: false });
+
+  const status = await runStatus({ rootDir, paths: [], volumeRoots: [volumeRoot] });
+
+  expect(status.files.map((file) => file.path)).toEqual(['.claude/raw/docked.mov']);
+
+  expect(status.undocked.map((file) => file.path)).toEqual(['.claude/raw/new.mov']);
+});

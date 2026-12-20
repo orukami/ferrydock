@@ -9,6 +9,7 @@ import { localSetupInputSchema } from './schemas/localSetupInputSchema';
 import { RemoteMarker } from './types/RemoteMarker';
 import { createLocalConnection } from './utils/createLocalConnection';
 import { findLocalRemoteDir } from './utils/findLocalRemoteDir';
+import { findVolumeDir } from './utils/findVolumeDir';
 import { readRemoteMarker } from './utils/readRemoteMarker';
 
 // A dock directory on a disk mounted on this machine (USB, Thunderbolt, an internal drive). The disk is
@@ -33,13 +34,16 @@ export const localConnector = defineConnector({
     }
 
     if (!existsSync(dir)) {
-      // Never create the parent: under /Volumes that would put a folder on the system disk while the
-      // external one is unplugged, and every copy would land there.
-      if (!existsSync(dirname(dir))) {
-        throw new Error(`${dirname(dir)} does not exist. Is the disk connected?`);
+      const volumeDir = findVolumeDir({ dir, volumeRoots: context.volumeRoots });
+
+      // Never create the disk's own folder: under /Volumes that would put a folder on the system disk while
+      // the external one is unplugged, and every copy would land there. Inside a mounted disk any depth is
+      // fine; elsewhere only the last folder is created.
+      if (volumeDir ? !existsSync(volumeDir) : !existsSync(dirname(dir))) {
+        throw new Error(`${volumeDir ?? dirname(dir)} does not exist. Is the disk connected?`);
       }
 
-      mkdirSync(dir);
+      mkdirSync(dir, { recursive: true });
     }
 
     // A disk another repository already docks on keeps its marker, so it is one remote for all of them.

@@ -1,4 +1,5 @@
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
@@ -28,4 +29,21 @@ test('Should refuse a project name that is not safe as a folder', () => {
   const rootDir = mkdtempSync(join(tmpdir(), 'ferrydock-'));
 
   expect(() => runInit({ rootDir, project: '../escape' })).toThrow('cannot be a project name');
+});
+
+test('Should name the project after the repository, not the worktree folder', () => {
+  const baseDir = mkdtempSync(join(tmpdir(), 'ferrydock-'));
+
+  mkdirSync(join(baseDir, 'homoky'));
+  execFileSync('git', ['init', '-q'], { cwd: join(baseDir, 'homoky') });
+  execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', 'commit', '-q', '--allow-empty', '-m', 'init'], { cwd: join(baseDir, 'homoky') });
+  execFileSync('git', ['worktree', 'add', '-q', join(baseDir, 'video-commit-fast')], { cwd: join(baseDir, 'homoky') });
+
+  expect(runInit({ rootDir: join(baseDir, 'video-commit-fast') }).config.project).toBe('homoky');
+
+  mkdirSync(join(baseDir, 'checkout'));
+  execFileSync('git', ['init', '-q'], { cwd: join(baseDir, 'checkout') });
+  execFileSync('git', ['remote', 'add', 'origin', 'git@github.com:orukami/film.git'], { cwd: join(baseDir, 'checkout') });
+
+  expect(runInit({ rootDir: join(baseDir, 'checkout') }).config.project).toBe('film');
 });

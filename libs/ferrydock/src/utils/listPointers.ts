@@ -35,7 +35,7 @@ export const listPointers = ({ rootDir, paths }: ListPointersArgs) => {
 
     if (statSync(path).isDirectory()) {
       for (const entry of readdirSync(path, { withFileTypes: true })) {
-        if (entry.isDirectory() && !entry.name.startsWith('.') && !constants.IGNORED_NAMES.has(entry.name)) {
+        if (entry.isDirectory() && !constants.IGNORED_NAMES.has(entry.name)) {
           pending.push(join(path, entry.name));
         }
 
