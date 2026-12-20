@@ -53,5 +53,5 @@ export const runStatus = async ({ rootDir, paths, volumeRoots }: RunStatusArgs) 
     });
   }
 
-  return { minCopies: config.minCopies, remotes, files, undocked: listUndockedFiles({ rootDir, track: config.track, paths }) };
+  return { minCopies: config.minCopies, remotes, files, ...listUndockedFiles({ rootDir, track: config.track, paths }) };
 };

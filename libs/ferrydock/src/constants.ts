@@ -22,6 +22,9 @@ export const constants = {
   GITIGNORE_BLOCK_END: '# <<< ferrydock',
   // Never docked: system clutter, dependencies and version control.
   IGNORED_NAMES: new Set(['.DS_Store', '.git', 'node_modules', '.Spotlight-V100', '.Trashes', '.fseventsd']),
+  // A Git LFS pointer is a small text file in place of the real one; ferrydock never docks it as the file.
+  LFS_POINTER_MAX_BYTES: 1024,
+  LFS_POINTER_PREFIX: 'version https://git-lfs.github.com/spec/',
   // A remote or project name ends up in paths on disks and in rsync arguments.
   NAME_PATTERN: /^[A-Za-z0-9][A-Za-z0-9._-]*$/,
 };

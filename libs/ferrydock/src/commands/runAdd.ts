@@ -7,6 +7,7 @@ import { AddFileResult } from '../types/AddFileResult';
 import { Log } from '../types/Log';
 import { Pointer } from '../types/Pointer';
 import { checkRemotePath } from '../utils/checkRemotePath';
+import { isLfsPointer } from '../utils/isLfsPointer';
 import { isTrackedByGit } from '../utils/isTrackedByGit';
 import { listFiles } from '../utils/listFiles';
 import { listUndockedFiles } from '../utils/listUndockedFiles';
@@ -43,7 +44,13 @@ export const runAdd = async ({ rootDir, paths, volumeRoots, preview = true, log 
     throw new Error(`Name the files or directories to add, or list globs in "track" in ${constants.CONFIG_NAME}.`);
   }
 
-  const filePaths = paths.length > 0 ? listFiles({ rootDir, paths }) : listUndockedFiles({ rootDir, track: config.track, paths: [] }).map((file) => resolve(rootDir, file.path));
+  const matching = paths.length > 0 ? null : listUndockedFiles({ rootDir, track: config.track, paths: [] });
+
+  if (matching && matching.lfsPointers.length > 0) {
+    log(`Skipped ${matching.lfsPointers.length} Git LFS pointers that stand in for files never pulled (ferrydock status lists them); run git lfs pull first.`);
+  }
+
+  const filePaths = matching ? matching.undocked.map((file) => resolve(rootDir, file.path)) : listFiles({ rootDir, paths });
 
   if (filePaths.length === 0) {
     return [];
@@ -88,6 +95,11 @@ export const runAdd = async ({ rootDir, paths, volumeRoots, preview = true, log 
     try {
       if (isTrackedByGit({ rootDir, repoPath })) {
         throw new Error(`git already tracks it; run \`git rm --cached -- "${repoPath}"\` first so it leaves the repository.`);
+      }
+
+      // Docking the pointer would record a 133-byte text file as the backed-up video.
+      if (isLfsPointer({ path: filePath })) {
+        throw new Error('it is a Git LFS pointer, not the file; run `git lfs pull` first.');
       }
 
       const current = await computeFingerprint({ path: filePath });

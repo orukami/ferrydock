@@ -48,6 +48,10 @@ export const formatStatus = ({ status }: FormatStatusArgs) => {
     }
   }
 
+  if (status.lfsPointers.length > 0) {
+    lines.push('', 'Git LFS pointers, skipped (the files were never pulled; git lfs pull first):', ...status.lfsPointers.map((file) => `  - ${file.path}`));
+  }
+
   const underReplicated = status.files.filter((file) => file.underReplicated).length;
   const missing = status.files.filter((file) => file.local === 'missing').length;
   const modified = status.files.filter((file) => file.local === 'modified').length;
@@ -56,7 +60,7 @@ export const formatStatus = ({ status }: FormatStatusArgs) => {
     '',
     `${status.files.length} files, ${underReplicated} short of copies, ${missing} only as pointers, ${modified} changed locally${
       status.undocked.length > 0 ? `, ${status.undocked.length} not docked yet` : ''
-    }.`,
+    }${status.lfsPointers.length > 0 ? `, ${status.lfsPointers.length} Git LFS pointers` : ''}.`,
   );
 
   if (status.files.length > 0) {

@@ -8,4 +8,6 @@ export type StatusResult = {
   files: StatusFile[];
   // Files matching `track` that have no pointer yet; `add` without paths docks them.
   undocked: UndockedFile[];
+  // Git LFS pointers matching `track` whose file was never pulled; `add` skips them.
+  lfsPointers: UndockedFile[];
 };
