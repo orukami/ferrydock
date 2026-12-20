@@ -24,8 +24,8 @@ const usage = `Usage: ferrydock <command> [options]
                                                <file>${constants.POINTER_SUFFIX} pointers and
                                                <file>${constants.PREVIEW_SUFFIX} contact sheets (--no-preview to skip).
                                                Without paths: every file matching "track" that has no pointer yet.
-  status [<path>…]                             Where every docked file is, what is short of copies and what
-                                               matches "track" but is not docked yet.
+  status [<path>…] [--verbose]                 Where every docked file is, what is short of copies and what
+                                               matches "track" but is not docked yet (--verbose: every skipped file).
   get [<path>…] [--from <remote>]              Bring docked files back from a connected remote.
   drop <path>…                                 Remove local files that have enough verified copies.
 
@@ -40,6 +40,7 @@ const { values, positionals } = parseArgs({
     'min-copies': { type: 'string' },
     primary: { type: 'boolean' },
     'no-preview': { type: 'boolean' },
+    verbose: { type: 'boolean', short: 'v' },
     help: { type: 'boolean', short: 'h' },
   },
 });
@@ -115,7 +116,7 @@ const main = async () => {
     .with('status', async () => {
       const status = await runStatus({ rootDir: findRootDir({ cwd: process.cwd() }), paths: rest, volumeRoots });
 
-      console.info(formatStatus({ status }).join('\n'));
+      console.info(formatStatus({ status, verbose: values.verbose }).join('\n'));
     })
     .with('get', async () => {
       const results = await runGet({ rootDir: findRootDir({ cwd: process.cwd() }), paths: rest, from: values.from, volumeRoots, log });

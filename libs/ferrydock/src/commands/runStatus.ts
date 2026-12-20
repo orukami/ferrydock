@@ -19,7 +19,7 @@ export type RunStatusArgs = {
 // What every pointer says against what is on this machine now: whether the file is in the working copy,
 // where its copies are, which of those disks are connected and which files have fewer than `minCopies`.
 // Copies are counted from the pointers; reading them back from the disks is `verify`. Files matching `track`
-// without a pointer are listed as not docked yet.
+// without a pointer are listed as not docked yet, apart from the ones git tracks, which `add` refuses.
 export const runStatus = async ({ rootDir, paths, volumeRoots }: RunStatusArgs) => {
   const loaded = await loadConfig({ rootDir });
   const { config } = loaded;

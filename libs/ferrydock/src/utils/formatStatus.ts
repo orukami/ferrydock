@@ -1,15 +1,18 @@
 import { match } from 'ts-pattern';
+import { constants } from '../constants';
 import { formatBytes } from './formatBytes';
 import { formatTimecode } from './formatTimecode';
 import { StatusResult } from '../types/StatusResult';
 
 export type FormatStatusArgs = {
   status: StatusResult;
+  // Every skipped file instead of the first few.
+  verbose?: boolean;
 };
 
 // The status as terminal lines: the remotes and whether they are connected, one line per file, and a
 // summary that says what to do about files short of copies or missing locally.
-export const formatStatus = ({ status }: FormatStatusArgs) => {
+export const formatStatus = ({ status, verbose = false }: FormatStatusArgs) => {
   const lines = ['Remotes:'];
 
   for (const remote of status.remotes) {
@@ -48,8 +51,25 @@ export const formatStatus = ({ status }: FormatStatusArgs) => {
     }
   }
 
-  if (status.lfsPointers.length > 0) {
-    lines.push('', 'Git LFS pointers, skipped (the files were never pulled; git lfs pull first):', ...status.lfsPointers.map((file) => `  - ${file.path}`));
+  // Skipped files are many and rarely change, so only the first few are named unless --verbose asks.
+  for (const skipped of [
+    {
+      files: status.trackedByGit,
+      title: `${status.trackedByGit.length} tracked by git, skipped (to hand one to ferrydock: git rm --cached -- <file>, and drop its pattern from .gitattributes if Git LFS stores it; or exclude it in "track" with !<glob>):`,
+    },
+    { files: status.lfsPointers, title: `${status.lfsPointers.length} Git LFS pointers, skipped (the files were never pulled; git lfs pull first):` },
+  ]) {
+    if (skipped.files.length === 0) {
+      continue;
+    }
+
+    const shown = verbose ? skipped.files : skipped.files.slice(0, constants.STATUS_SKIPPED_PREVIEW_COUNT);
+
+    lines.push('', skipped.title, ...shown.map((file) => `  - ${file.path}`));
+
+    if (shown.length < skipped.files.length) {
+      lines.push(`  … and ${skipped.files.length - shown.length} more (ferrydock status --verbose)`);
+    }
   }
 
   const underReplicated = status.files.filter((file) => file.underReplicated).length;
@@ -60,7 +80,7 @@ export const formatStatus = ({ status }: FormatStatusArgs) => {
     '',
     `${status.files.length} files, ${underReplicated} short of copies, ${missing} only as pointers, ${modified} changed locally${
       status.undocked.length > 0 ? `, ${status.undocked.length} not docked yet` : ''
-    }${status.lfsPointers.length > 0 ? `, ${status.lfsPointers.length} Git LFS pointers` : ''}.`,
+    }${status.trackedByGit.length > 0 ? `, ${status.trackedByGit.length} tracked by git` : ''}${status.lfsPointers.length > 0 ? `, ${status.lfsPointers.length} Git LFS pointers` : ''}.`,
   );
 
   if (status.files.length > 0) {

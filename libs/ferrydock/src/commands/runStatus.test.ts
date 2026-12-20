@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -86,6 +87,24 @@ test('Should find pointers and tracked files inside hidden folders', async () =>
   expect(status.files.map((file) => file.path)).toEqual(['.claude/raw/docked.mov']);
 
   expect(status.undocked.map((file) => file.path)).toEqual(['.claude/raw/new.mov']);
+});
+
+test('Should list files matching track that git tracks apart from the ones add can take', async () => {
+  const rootDir = mkdtempSync(join(tmpdir(), 'ferrydock-'));
+
+  mkdirSync(join(rootDir, 'footage'));
+  writeFileSync(join(rootDir, 'footage', 'in-lfs.mov'), randomBytes(1024));
+  writeFileSync(join(rootDir, 'footage', 'new.mov'), randomBytes(2048));
+  execFileSync('git', ['init', '-q'], { cwd: rootDir });
+  execFileSync('git', ['add', 'footage/in-lfs.mov'], { cwd: rootDir });
+  runInit({ rootDir, project: 'film' });
+  writeFileSync(join(rootDir, 'ferrydock.config.json'), JSON.stringify({ ...JSON.parse(readFileSync(join(rootDir, 'ferrydock.config.json'), 'utf8')), track: ['footage/*.mov'] }));
+
+  const status = await runStatus({ rootDir, paths: [], volumeRoots: [] });
+
+  expect(status.undocked).toEqual([{ path: 'footage/new.mov', size: 2048 }]);
+
+  expect(status.trackedByGit).toEqual([{ path: 'footage/in-lfs.mov', size: 1024 }]);
 });
 
 test('Should leave out files matching a ! glob in track', async () => {

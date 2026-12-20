@@ -25,6 +25,8 @@ export const constants = {
   // A Git LFS pointer is a small text file in place of the real one; ferrydock never docks it as the file.
   LFS_POINTER_MAX_BYTES: 1024,
   LFS_POINTER_PREFIX: 'version https://git-lfs.github.com/spec/',
+  // Paths `status` shows of a list of skipped files before `--verbose` shows them all.
+  STATUS_SKIPPED_PREVIEW_COUNT: 3,
   // A remote or project name ends up in paths on disks and in rsync arguments.
   NAME_PATTERN: /^[A-Za-z0-9][A-Za-z0-9._-]*$/,
 };

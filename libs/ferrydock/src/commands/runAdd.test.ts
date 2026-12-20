@@ -167,6 +167,30 @@ test('Should ask for paths when none are given and the config has no track', asy
   await expect(runAdd({ rootDir, paths: [], volumeRoots: [] })).rejects.toThrow('Name the files or directories to add, or list globs in "track"');
 });
 
+test('Should skip files git tracks with one line when docking by track', async () => {
+  const rootDir = mkdtempSync(join(tmpdir(), 'ferrydock-'));
+  const volumeRoot = mkdtempSync(join(tmpdir(), 'ferrydock-volumes-'));
+  const messages: string[] = [];
+
+  mkdirSync(join(volumeRoot, 'DiskA'));
+  mkdirSync(join(rootDir, 'footage'));
+  writeFileSync(join(rootDir, 'footage', 'in-lfs.mov'), randomBytes(1024));
+  writeFileSync(join(rootDir, 'footage', 'new.mov'), randomBytes(1024));
+  execFileSync('git', ['init', '-q'], { cwd: rootDir });
+  execFileSync('git', ['add', 'footage/in-lfs.mov'], { cwd: rootDir });
+  runInit({ rootDir, project: 'film' });
+  writeFileSync(join(rootDir, 'ferrydock.config.json'), JSON.stringify({ ...JSON.parse(readFileSync(join(rootDir, 'ferrydock.config.json'), 'utf8')), track: ['footage/*.mov'] }));
+  await runRemoteAdd({ rootDir, name: 'a', remote: { type: 'local', path: join(volumeRoot, 'DiskA', 'dock') } });
+
+  expect((await runAdd({ rootDir, paths: [], volumeRoots: [volumeRoot], preview: false, log: (message) => messages.push(message) })).map((result) => [result.path, result.error])).toEqual([
+    ['footage/new.mov', undefined],
+  ]);
+
+  expect(messages[0]).toBe(
+    'Skipped 1 files matching "track" that git tracks (ferrydock status lists them). To hand one over: git rm --cached -- <file>, and drop its pattern from .gitattributes if Git LFS stores it.',
+  );
+});
+
 test('Should never dock a Git LFS pointer in place of its file', async () => {
   const rootDir = mkdtempSync(join(tmpdir(), 'ferrydock-'));
   const volumeRoot = mkdtempSync(join(tmpdir(), 'ferrydock-volumes-'));

@@ -46,6 +46,13 @@ export const runAdd = async ({ rootDir, paths, volumeRoots, preview = true, log 
 
   const matching = paths.length > 0 ? null : listUndockedFiles({ rootDir, track: config.track, paths: [] });
 
+  // Files git tracks (Git LFS too) would only be refused one by one; they are skipped with one line.
+  if (matching && matching.trackedByGit.length > 0) {
+    log(
+      `Skipped ${matching.trackedByGit.length} files matching "track" that git tracks (ferrydock status lists them). To hand one over: git rm --cached -- <file>, and drop its pattern from .gitattributes if Git LFS stores it.`,
+    );
+  }
+
   if (matching && matching.lfsPointers.length > 0) {
     log(`Skipped ${matching.lfsPointers.length} Git LFS pointers that stand in for files never pulled (ferrydock status lists them); run git lfs pull first.`);
   }

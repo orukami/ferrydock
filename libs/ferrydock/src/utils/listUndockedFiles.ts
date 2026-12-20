@@ -4,6 +4,7 @@ import { constants } from '../constants';
 import { createTrackMatcher } from './createTrackMatcher';
 import { isLfsPointer } from './isLfsPointer';
 import { listFiles } from './listFiles';
+import { listGitTrackedFiles } from './listGitTrackedFiles';
 import { toRepoPath } from './toRepoPath';
 import { UndockedFile } from '../types/UndockedFile';
 
@@ -17,21 +18,24 @@ export type ListUndockedFilesArgs = {
 };
 
 // The files `track` asks for that have no pointer yet, sorted by their path in the repository: `undocked`
-// for `add` to take, and `lfsPointers` for Git LFS pointers whose file was never pulled.
+// for `add` to take, `trackedByGit` for the ones `add` refuses until they leave git (Git LFS included), and
+// `lfsPointers` for Git LFS pointers whose file was never pulled.
 export const listUndockedFiles = ({ rootDir, track, paths }: ListUndockedFilesArgs) => {
-  if (track.length === 0) {
-    return { undocked: [], lfsPointers: [] };
-  }
-
   const isTracked = createTrackMatcher({ track });
-  const matching = listFiles({ rootDir, paths: paths.length > 0 ? paths.filter((path) => existsSync(resolve(rootDir, path))) : ['.'] }).flatMap((filePath): UndockedFile[] => {
-    const repoPath = toRepoPath({ rootDir, path: filePath });
+  const gitFiles = track.length > 0 ? listGitTrackedFiles({ rootDir }) : new Set<string>();
+  const matching =
+    track.length > 0
+      ? listFiles({ rootDir, paths: paths.length > 0 ? paths.filter((path) => existsSync(resolve(rootDir, path))) : ['.'] }).flatMap((filePath): UndockedFile[] => {
+          const repoPath = toRepoPath({ rootDir, path: filePath });
 
-    return isTracked(repoPath) && !existsSync(`${filePath}${constants.POINTER_SUFFIX}`) ? [{ path: repoPath, size: statSync(filePath).size }] : [];
-  });
+          return isTracked(repoPath) && !existsSync(`${filePath}${constants.POINTER_SUFFIX}`) ? [{ path: repoPath, size: statSync(filePath).size }] : [];
+        })
+      : [];
+  const notInGit = matching.filter((file) => !gitFiles.has(file.path));
 
   return {
-    undocked: matching.filter((file) => !isLfsPointer({ path: resolve(rootDir, file.path) })),
-    lfsPointers: matching.filter((file) => isLfsPointer({ path: resolve(rootDir, file.path) })),
+    undocked: notInGit.filter((file) => !isLfsPointer({ path: resolve(rootDir, file.path) })),
+    trackedByGit: matching.filter((file) => gitFiles.has(file.path)),
+    lfsPointers: notInGit.filter((file) => isLfsPointer({ path: resolve(rootDir, file.path) })),
   };
 };

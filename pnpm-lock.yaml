@@ -74,7 +74,7 @@ importers:
         specifier: ^3.7.2
         version: 3.7.2
       picomatch:
-        specifier: ^4
+        specifier: ^4.0.7
         version: 4.0.7
       sharp:
         specifier: ^0.34.5
