@@ -87,3 +87,18 @@ test('Should find pointers and tracked files inside hidden folders', async () =>
 
   expect(status.undocked.map((file) => file.path)).toEqual(['.claude/raw/new.mov']);
 });
+
+test('Should leave out files matching a ! glob in track', async () => {
+  const rootDir = mkdtempSync(join(tmpdir(), 'ferrydock-'));
+
+  mkdirSync(join(rootDir, 'footage', 'awaitio-demo'), { recursive: true });
+  writeFileSync(join(rootDir, 'footage', 'new.mov'), randomBytes(1024));
+  writeFileSync(join(rootDir, 'footage', 'awaitio-demo', 'old.mov'), randomBytes(1024));
+  runInit({ rootDir, project: 'film' });
+  writeFileSync(
+    join(rootDir, 'ferrydock.config.json'),
+    JSON.stringify({ ...JSON.parse(readFileSync(join(rootDir, 'ferrydock.config.json'), 'utf8')), track: ['footage/**/*.mov', '!footage/awaitio-demo/**'] }),
+  );
+
+  expect((await runStatus({ rootDir, paths: [], volumeRoots: [] })).undocked.map((file) => file.path)).toEqual(['footage/new.mov']);
+});

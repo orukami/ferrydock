@@ -1,7 +1,7 @@
 import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import picomatch from 'picomatch';
 import { constants } from '../constants';
+import { createTrackMatcher } from './createTrackMatcher';
 import { listFiles } from './listFiles';
 import { toRepoPath } from './toRepoPath';
 import { UndockedFile } from '../types/UndockedFile';
@@ -21,7 +21,7 @@ export const listUndockedFiles = ({ rootDir, track, paths }: ListUndockedFilesAr
     return [];
   }
 
-  const isTracked = picomatch(track);
+  const isTracked = createTrackMatcher({ track });
 
   return listFiles({ rootDir, paths: paths.length > 0 ? paths.filter((path) => existsSync(resolve(rootDir, path))) : ['.'] }).flatMap((filePath): UndockedFile[] => {
     const repoPath = toRepoPath({ rootDir, path: filePath });
