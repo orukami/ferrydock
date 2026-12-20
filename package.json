@@ -8,9 +8,14 @@
     "tsc": "tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test": "vitest run"
+    "test": "vitest run",
+    "changeset": "changeset",
+    "version-packages": "node scripts/checkRelease.mjs --pending && changeset version",
+    "prepare-release": "node scripts/checkRelease.mjs --pending && changeset version && git add -A && git commit -m \"[release] version packages\" && echo \"Next: pnpm release\"",
+    "release": "node scripts/checkRelease.mjs --none && pnpm tsc && pnpm lint && pnpm test && pnpm build && changeset publish && git push --follow-tags"
   },
   "devDependencies": {
+    "@changesets/cli": "^2.31.1",
     "@types/node": "^22.14.0",
     "@typescript-eslint/parser": "^8.76.0",
     "@typescript/native": "npm:typescript@^7.0.2",
