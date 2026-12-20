@@ -3,13 +3,16 @@ import { getErrorMessage } from 'ferrydock/core';
 import { parseArgs } from 'node:util';
 import { match, P } from 'ts-pattern';
 import { runAdd } from './commands/runAdd';
+import { runCheck } from './commands/runCheck';
 import { runDrop } from './commands/runDrop';
 import { runGet } from './commands/runGet';
+import { runHookInstall } from './commands/runHookInstall';
 import { runInit } from './commands/runInit';
 import { runRemoteAdd } from './commands/runRemoteAdd';
 import { runStatus } from './commands/runStatus';
 import { constants } from './constants';
 import { findRootDir } from './utils/findRootDir';
+import { formatCheckViolations } from './utils/formatCheckViolations';
 import { formatStatus } from './utils/formatStatus';
 import { getDefaultVolumeRoots } from './utils/getDefaultVolumeRoots';
 import { parseRemoteInput } from './utils/parseRemoteInput';
@@ -28,6 +31,10 @@ const usage = `Usage: ferrydock <command> [options]
                                                matches "track" but is not docked yet (--verbose: every skipped file).
   get [<path>…] [--from <remote>]              Bring docked files back from a connected remote.
   drop <path>…                                 Remove local files that have enough verified copies.
+  check [--all]                                Fail when a commit would add a file git should not hold: a new
+                                               file matching "track" or over "maxGitFileSizeMb" (--all: every
+                                               file in the index, for CI).
+  hook install                                 Write the git pre-commit hook that runs check.
 
 Disks are looked for in ${getDefaultVolumeRoots().join(', ')}; set FERRYDOCK_VOLUME_ROOTS (":"-separated) to change it.`;
 
@@ -41,6 +48,7 @@ const { values, positionals } = parseArgs({
     primary: { type: 'boolean' },
     'no-preview': { type: 'boolean' },
     verbose: { type: 'boolean', short: 'v' },
+    all: { type: 'boolean' },
     help: { type: 'boolean', short: 'h' },
   },
 });
@@ -143,6 +151,23 @@ const main = async () => {
           .with({ status: 'failed' }, (failed) => fail(`✗ ${failed.path}: ${failed.error}`))
           .exhaustive();
       }
+    })
+    .with('check', () => {
+      const violations = runCheck({ rootDir: findRootDir({ cwd: process.cwd() }), all: values.all });
+
+      if (violations.length > 0) {
+        console.error(formatCheckViolations({ violations }).join('\n'));
+        process.exitCode = 1;
+      }
+    })
+    .with('hook', () => {
+      if (rest[0] !== 'install') {
+        throw new Error('Usage: ferrydock hook install');
+      }
+
+      const { hookPath, updated } = runHookInstall({ rootDir: findRootDir({ cwd: process.cwd() }) });
+
+      console.info(`${updated ? 'Updated' : 'Installed'} ${hookPath}: commits are checked with \`ferrydock check\`.`);
     })
     .with(P.string, (unknown) => {
       throw new Error(`Unknown command "${unknown}".\n\n${usage}`);

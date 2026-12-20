@@ -18,6 +18,7 @@ export const configSchema = z.object({
     .describe(
       'Globs relative to the repository root (`footage/**/*.{mov,braw}`) of the files ferrydock looks after: `add` without paths docks the matching ones that have no pointer yet, and `status` lists them as not docked.',
     ),
+  maxGitFileSizeMb: z.number().positive().optional().describe('`ferrydock check` (the pre-commit hook) also refuses a new file larger than this many megabytes, even one that `track` does not cover.'),
   connectors: z
     .array(z.string())
     .default([])

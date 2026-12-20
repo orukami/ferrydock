@@ -27,6 +27,11 @@ export const constants = {
   LFS_POINTER_PREFIX: 'version https://git-lfs.github.com/spec/',
   // Paths `status` shows of a list of skipped files before `--verbose` shows them all.
   STATUS_SKIPPED_PREVIEW_COUNT: 3,
+  // The pre-commit hook `hook install` writes; everything between the markers is ferrydock's.
+  HOOK_NAME: 'pre-commit',
+  HOOK_MARKER_START: '# >>> ferrydock pre-commit (managed by `ferrydock hook install`)',
+  HOOK_MARKER_END: '# <<< ferrydock',
+  BYTES_PER_MEGABYTE: 1024 * 1024,
   // A remote or project name ends up in paths on disks and in rsync arguments.
   NAME_PATTERN: /^[A-Za-z0-9][A-Za-z0-9._-]*$/,
 };
