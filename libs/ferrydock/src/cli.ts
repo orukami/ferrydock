@@ -2,6 +2,7 @@
 import { getErrorMessage } from 'ferrydock/core';
 import { parseArgs } from 'node:util';
 import { match, P } from 'ts-pattern';
+import packageJson from '../package.json';
 import { runAdd } from './commands/runAdd';
 import { runCheck } from './commands/runCheck';
 import { runDrop } from './commands/runDrop';
@@ -19,6 +20,7 @@ import { parseRemoteInput } from './utils/parseRemoteInput';
 
 const usage = `Usage: ferrydock <command> [options]
 
+  --version, -V                                Print the version.
   init [--project <name>] [--min-copies <n>]   Create ${constants.CONFIG_NAME} here (project: the repository's name).
   remote add <name> <path> [--primary]         Add a local dock directory (an external disk). The first remote is
                                                primary: add copies there; the others are filled by sync.
@@ -38,20 +40,30 @@ const usage = `Usage: ferrydock <command> [options]
 
 Disks are looked for in ${getDefaultVolumeRoots().join(', ')}; set FERRYDOCK_VOLUME_ROOTS (":"-separated) to change it.`;
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    from: { type: 'string' },
-    type: { type: 'string' },
-    project: { type: 'string' },
-    'min-copies': { type: 'string' },
-    primary: { type: 'boolean' },
-    'no-preview': { type: 'boolean' },
-    verbose: { type: 'boolean', short: 'v' },
-    all: { type: 'boolean' },
-    help: { type: 'boolean', short: 'h' },
-  },
-});
+// An unknown option is a typo, not a crash: say so and point to --help instead of a stack trace.
+const { values, positionals } = (() => {
+  try {
+    return parseArgs({
+      allowPositionals: true,
+      options: {
+        from: { type: 'string' },
+        type: { type: 'string' },
+        project: { type: 'string' },
+        'min-copies': { type: 'string' },
+        primary: { type: 'boolean' },
+        'no-preview': { type: 'boolean' },
+        verbose: { type: 'boolean', short: 'v' },
+        all: { type: 'boolean' },
+        version: { type: 'boolean', short: 'V' },
+        help: { type: 'boolean', short: 'h' },
+      },
+    });
+  } catch (error) {
+    console.error(`${getErrorMessage({ error })}\n\nRun \`ferrydock --help\` for the commands and options.`);
+
+    return process.exit(1);
+  }
+})();
 
 // The CLI is the one place that reads the environment; the commands take everything as arguments.
 // eslint-disable-next-line no-process-env
@@ -60,6 +72,12 @@ const log = (message: string) => console.info(message);
 const [command, ...rest] = positionals;
 
 const main = async () => {
+  if (values.version) {
+    console.info(packageJson.version);
+
+    return;
+  }
+
   if (values.help || !command) {
     console.info(usage);
 
