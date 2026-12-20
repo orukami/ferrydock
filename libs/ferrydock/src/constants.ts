@@ -11,6 +11,8 @@ export const constants = {
   // never leaves a half-written file under the real name.
   TEMPORARY_SUFFIX: '.ferrydock.tmp',
   DEFAULT_MIN_COPIES: 2,
+  // `sync` stages a file that is not in the working copy in a fresh directory under the system temp dir.
+  SYNC_STAGING_PREFIX: 'ferrydock-sync-',
   // A contact sheet committed next to the pointer, so the folder shows what a clip holds while every disk
   // is unplugged.
   PREVIEW_SUFFIX: '.ferrydock.preview.jpg',

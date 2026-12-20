@@ -11,6 +11,7 @@ import { runHookInstall } from './commands/runHookInstall';
 import { runInit } from './commands/runInit';
 import { runRemoteAdd } from './commands/runRemoteAdd';
 import { runStatus } from './commands/runStatus';
+import { runSync } from './commands/runSync';
 import { constants } from './constants';
 import { findRootDir } from './utils/findRootDir';
 import { formatCheckViolations } from './utils/formatCheckViolations';
@@ -32,6 +33,8 @@ const usage = `Usage: ferrydock <command> [options]
   status [<path>…] [--verbose]                 Where every docked file is, what is short of copies and what
                                                matches "track" but is not docked yet (--verbose: every skipped file).
   get [<path>…] [--from <remote>]              Bring docked files back from a connected remote.
+  sync                                         Copy every docked file to every connected remote that lacks it,
+                                               from the local file or another connected remote.
   drop <path>…                                 Remove local files that have enough verified copies.
   check [--all]                                Fail when a commit would add a file git should not hold: a new
                                                file matching "track" or over "maxGitFileSizeMb" (--all: every
@@ -152,6 +155,23 @@ const main = async () => {
           .with({ status: 'restored' }, (restored) => console.info(`✓ ${restored.path}  from ${restored.from}`))
           .with({ status: 'present' }, (present) => console.info(`· ${present.path}  already here`))
           .with({ status: 'failed' }, (failed) => fail(`✗ ${failed.path}: ${failed.error}`))
+          .exhaustive();
+      }
+    })
+    .with('sync', async () => {
+      if (rest.length > 0) {
+        throw new Error('sync takes no arguments: it copies every docked file to every connected remote that lacks it.');
+      }
+
+      const results = await runSync({ rootDir: findRootDir({ cwd: process.cwd() }), volumeRoots, log });
+
+      for (const result of results) {
+        match(result)
+          .with({ status: 'synced' }, (synced) =>
+            console.info(`✓ ${synced.path}  copied to ${synced.copiedTo.join(', ')} from ${synced.from}${synced.alreadyOn.length > 0 ? `  already on ${synced.alreadyOn.join(', ')}` : ''}`),
+          )
+          .with({ status: 'upToDate' }, (upToDate) => console.info(`· ${upToDate.path}  already on ${upToDate.alreadyOn.join(', ')}`))
+          .with({ status: 'failed' }, (failed) => fail(`✗ ${failed.path}: ${failed.copiedTo.length > 0 ? `copied to ${failed.copiedTo.join(', ')}, then ` : ''}${failed.error}`))
           .exhaustive();
       }
     })
