@@ -12,6 +12,12 @@ export const configSchema = z.object({
   project: nameSchema.describe("Folder on every remote that holds this repository's files: <dock directory>/<project>/<path in the repository>."),
   minCopies: z.number().int().min(1).default(constants.DEFAULT_MIN_COPIES).describe('Verified copies on remotes a file needs before `drop` removes it locally.'),
   preview: previewSettingsSchema.prefault({}).describe('The contact sheet `add` writes next to each video as <file>.ferrydock.preview.jpg.'),
+  track: z
+    .array(z.string().min(1))
+    .default([])
+    .describe(
+      'Globs relative to the repository root (`footage/**/*.{mov,braw}`) of the files ferrydock looks after: `add` without paths docks the matching ones that have no pointer yet, and `status` lists them as not docked.',
+    ),
   connectors: z
     .array(z.string())
     .default([])

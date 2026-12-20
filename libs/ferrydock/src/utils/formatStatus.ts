@@ -40,11 +40,24 @@ export const formatStatus = ({ status }: FormatStatusArgs) => {
     );
   }
 
+  if (status.undocked.length > 0) {
+    lines.push('', 'Not docked yet (matching "track"; ferrydock add):');
+
+    for (const file of status.undocked) {
+      lines.push(`  + ${file.path}  ${formatBytes({ bytes: file.size })}`);
+    }
+  }
+
   const underReplicated = status.files.filter((file) => file.underReplicated).length;
   const missing = status.files.filter((file) => file.local === 'missing').length;
   const modified = status.files.filter((file) => file.local === 'modified').length;
 
-  lines.push('', `${status.files.length} files, ${underReplicated} short of copies, ${missing} only as pointers, ${modified} changed locally.`);
+  lines.push(
+    '',
+    `${status.files.length} files, ${underReplicated} short of copies, ${missing} only as pointers, ${modified} changed locally${
+      status.undocked.length > 0 ? `, ${status.undocked.length} not docked yet` : ''
+    }.`,
+  );
 
   if (status.files.length > 0) {
     lines.push('(name) = remote not connected now.');

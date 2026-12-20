@@ -20,10 +20,12 @@ const usage = `Usage: ferrydock <command> [options]
   remote add <name> <path> [--primary]         Add a local dock directory (an external disk). The first remote is
                                                primary: add copies there; the others are filled by sync.
   remote add <name> --type <type> <key>=<value>…  Add a remote of any connector, built in or from "connectors".
-  add <path>…                                  Copy files to every connected primary remote, write
+  add [<path>…]                                Copy files to every connected primary remote, write
                                                <file>${constants.POINTER_SUFFIX} pointers and
                                                <file>${constants.PREVIEW_SUFFIX} contact sheets (--no-preview to skip).
-  status [<path>…]                             Where every docked file is and what is short of copies.
+                                               Without paths: every file matching "track" that has no pointer yet.
+  status [<path>…]                             Where every docked file is, what is short of copies and what
+                                               matches "track" but is not docked yet.
   get [<path>…] [--from <remote>]              Bring docked files back from a connected remote.
   drop <path>…                                 Remove local files that have enough verified copies.
 
@@ -91,11 +93,11 @@ const main = async () => {
       console.info(`Added remote "${name}" (${entry.type}${entry.primary ? ', primary' : ''}).`);
     })
     .with('add', async () => {
-      if (rest.length === 0) {
-        throw new Error('Name the files or directories to add.');
-      }
-
       const results = await runAdd({ rootDir: findRootDir({ cwd: process.cwd() }), paths: rest, volumeRoots, preview: !values['no-preview'], log });
+
+      if (results.length === 0) {
+        console.info('Nothing new to dock.');
+      }
 
       for (const result of results) {
         if (result.error) {

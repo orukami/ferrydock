@@ -1,6 +1,7 @@
 import { computeFingerprint, getErrorMessage } from 'ferrydock/core';
 import { DateTime } from 'luxon';
 import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { constants } from '../constants';
 import { AddFileResult } from '../types/AddFileResult';
 import { Log } from '../types/Log';
@@ -8,6 +9,7 @@ import { Pointer } from '../types/Pointer';
 import { checkRemotePath } from '../utils/checkRemotePath';
 import { isTrackedByGit } from '../utils/isTrackedByGit';
 import { listFiles } from '../utils/listFiles';
+import { listUndockedFiles } from '../utils/listUndockedFiles';
 import { loadConfig } from '../utils/loadConfig';
 import { matchesRemoteFile } from '../utils/matchesRemoteFile';
 import { readPointer } from '../utils/readPointer';
@@ -20,7 +22,7 @@ import { writePreview } from '../utils/writePreview';
 
 export type RunAddArgs = {
   rootDir: string;
-  // Files or directories to dock.
+  // Files or directories to dock; empty means every file matching `track` in the config that has no pointer yet.
   paths: string[];
   volumeRoots: string[];
   // False skips the contact sheet even when the config enables it.
@@ -36,6 +38,17 @@ export type RunAddArgs = {
 export const runAdd = async ({ rootDir, paths, volumeRoots, preview = true, log = () => undefined }: RunAddArgs) => {
   const loaded = await loadConfig({ rootDir });
   const { config } = loaded;
+
+  if (paths.length === 0 && config.track.length === 0) {
+    throw new Error(`Name the files or directories to add, or list globs in "track" in ${constants.CONFIG_NAME}.`);
+  }
+
+  const filePaths = paths.length > 0 ? listFiles({ rootDir, paths }) : listUndockedFiles({ rootDir, track: config.track, paths: [] }).map((file) => resolve(rootDir, file.path));
+
+  if (filePaths.length === 0) {
+    return [];
+  }
+
   const primaryNames = Object.keys(config.remotes)
     .filter((name) => config.remotes[name].primary)
     .sort();
@@ -66,7 +79,7 @@ export const runAdd = async ({ rootDir, paths, volumeRoots, preview = true, log 
 
   const results: AddFileResult[] = [];
 
-  for (const filePath of listFiles({ rootDir, paths })) {
+  for (const filePath of filePaths) {
     const repoPath = toRepoPath({ rootDir, path: filePath });
     const result: AddFileResult = { path: repoPath, copiedTo: [], alreadyOn: [] };
 

@@ -14,6 +14,7 @@ test('Should write the config and the managed .gitignore block, and refuse a sec
     project: 'Projekt_X',
     minCopies: 2,
     preview: { enabled: true, columns: 4, rows: 3, width: 1280, stillWidth: 320, quality: 70 },
+    track: [],
     connectors: [],
     remotes: {},
   });

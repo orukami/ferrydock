@@ -3,6 +3,7 @@ import { StatusRemote } from '../types/StatusRemote';
 import { getDataPath } from '../utils/getDataPath';
 import { getLocalState } from '../utils/getLocalState';
 import { listPointers } from '../utils/listPointers';
+import { listUndockedFiles } from '../utils/listUndockedFiles';
 import { loadConfig } from '../utils/loadConfig';
 import { readPointer } from '../utils/readPointer';
 import { resolveRemote } from '../utils/resolveRemote';
@@ -17,7 +18,8 @@ export type RunStatusArgs = {
 
 // What every pointer says against what is on this machine now: whether the file is in the working copy,
 // where its copies are, which of those disks are connected and which files have fewer than `minCopies`.
-// Copies are counted from the pointers; reading them back from the disks is `verify`.
+// Copies are counted from the pointers; reading them back from the disks is `verify`. Files matching `track`
+// without a pointer are listed as not docked yet.
 export const runStatus = async ({ rootDir, paths, volumeRoots }: RunStatusArgs) => {
   const loaded = await loadConfig({ rootDir });
   const { config } = loaded;
@@ -51,5 +53,5 @@ export const runStatus = async ({ rootDir, paths, volumeRoots }: RunStatusArgs) 
     });
   }
 
-  return { minCopies: config.minCopies, remotes, files };
+  return { minCopies: config.minCopies, remotes, files, undocked: listUndockedFiles({ rootDir, track: config.track, paths }) };
 };

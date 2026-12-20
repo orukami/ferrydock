@@ -131,3 +131,38 @@ test('Should refuse a file git already tracks', async () => {
 
   expect(await runAdd({ rootDir, paths: ['clip.mov'], volumeRoots: [volumeRoot] })).toEqual([{ path: 'clip.mov', copiedTo: [], alreadyOn: [], error: expect.stringContaining('git rm --cached') }]);
 });
+
+test('Should dock every file matching track that has no pointer yet when no paths are given', async () => {
+  const rootDir = mkdtempSync(join(tmpdir(), 'ferrydock-'));
+  const volumeRoot = mkdtempSync(join(tmpdir(), 'ferrydock-volumes-'));
+
+  mkdirSync(join(volumeRoot, 'DiskA'));
+  mkdirSync(join(rootDir, 'footage', 'den1'), { recursive: true });
+  mkdirSync(join(rootDir, 'docs'));
+  writeFileSync(join(rootDir, 'footage', 'den1', 'A001.mov'), randomBytes(1024));
+  writeFileSync(join(rootDir, 'footage', 'den1', 'A002.braw'), randomBytes(1024));
+  writeFileSync(join(rootDir, 'footage', 'den1', 'notes.txt'), 'scene 1');
+  writeFileSync(join(rootDir, 'docs', 'still.png'), randomBytes(1024));
+  runInit({ rootDir, project: 'film' });
+  writeFileSync(join(rootDir, 'ferrydock.config.json'), JSON.stringify({ ...JSON.parse(readFileSync(join(rootDir, 'ferrydock.config.json'), 'utf8')), track: ['footage/**/*.{mov,braw}'] }));
+  await runRemoteAdd({ rootDir, name: 'a', remote: { type: 'local', path: join(volumeRoot, 'DiskA', 'dock') } });
+
+  expect((await runAdd({ rootDir, paths: [], volumeRoots: [volumeRoot], preview: false })).map((result) => [result.path, result.copiedTo])).toEqual([
+    ['footage/den1/A001.mov', ['a']],
+    ['footage/den1/A002.braw', ['a']],
+  ]);
+
+  writeFileSync(join(rootDir, 'footage', 'den1', 'A003.mov'), randomBytes(1024));
+
+  expect((await runAdd({ rootDir, paths: [], volumeRoots: [volumeRoot], preview: false })).map((result) => result.path)).toEqual(['footage/den1/A003.mov']);
+
+  expect(await runAdd({ rootDir, paths: [], volumeRoots: [volumeRoot], preview: false })).toEqual([]);
+});
+
+test('Should ask for paths when none are given and the config has no track', async () => {
+  const rootDir = mkdtempSync(join(tmpdir(), 'ferrydock-'));
+
+  runInit({ rootDir, project: 'film' });
+
+  await expect(runAdd({ rootDir, paths: [], volumeRoots: [] })).rejects.toThrow('Name the files or directories to add, or list globs in "track"');
+});
