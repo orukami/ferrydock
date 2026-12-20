@@ -1,0 +1,45 @@
+import { randomBytes } from 'node:crypto';
+import { mkdirSync, mkdtempSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test } from 'vitest';
+import { runAdd } from './runAdd';
+import { runInit } from './runInit';
+import { runRemoteAdd } from './runRemoteAdd';
+import { runStatus } from './runStatus';
+
+test('Should report local state, copies, connected remotes and files short of copies', async () => {
+  const rootDir = mkdtempSync(join(tmpdir(), 'ferrydock-'));
+  const volumeRoot = mkdtempSync(join(tmpdir(), 'ferrydock-volumes-'));
+  const unplugged = mkdtempSync(join(tmpdir(), 'ferrydock-unplugged-'));
+
+  mkdirSync(join(volumeRoot, 'DiskA'));
+  mkdirSync(join(volumeRoot, 'DiskB'));
+  mkdirSync(join(rootDir, 'raw'));
+  writeFileSync(join(rootDir, 'raw', 'both.braw'), randomBytes(2048));
+  writeFileSync(join(rootDir, 'raw', 'one.braw'), randomBytes(1024));
+  writeFileSync(join(rootDir, 'raw', 'edited.braw'), randomBytes(1024));
+  runInit({ rootDir, project: 'film' });
+  await runRemoteAdd({ rootDir, name: 'a', remote: { type: 'local', path: join(volumeRoot, 'DiskA', 'dock') } });
+  await runRemoteAdd({ rootDir, name: 'b', remote: { type: 'local', path: join(volumeRoot, 'DiskB', 'dock') }, primary: true });
+  await runAdd({ rootDir, paths: ['raw/both.braw', 'raw/edited.braw'], volumeRoots: [volumeRoot] });
+  renameSync(join(volumeRoot, 'DiskB'), join(unplugged, 'DiskB'));
+  await runAdd({ rootDir, paths: ['raw/one.braw'], volumeRoots: [volumeRoot] });
+  unlinkSync(join(rootDir, 'raw', 'both.braw'));
+  writeFileSync(join(rootDir, 'raw', 'edited.braw'), randomBytes(1024));
+
+  const status = await runStatus({ rootDir, paths: [], volumeRoots: [volumeRoot] });
+
+  expect(status.remotes).toEqual([
+    { name: 'a', type: 'local', primary: true, status: 'available', location: join(volumeRoot, 'DiskA', 'dock') },
+    { name: 'b', type: 'local', primary: true, status: 'unavailable', reason: `disk not connected (last seen at ${join(volumeRoot, 'DiskB', 'dock')})` },
+  ]);
+
+  expect(status.files).toEqual([
+    { path: 'raw/both.braw', size: 2048, local: 'missing', locations: ['a', 'b'], availableLocations: ['a'], underReplicated: false },
+    { path: 'raw/edited.braw', size: 1024, local: 'modified', locations: ['a', 'b'], availableLocations: ['a'], underReplicated: false },
+    { path: 'raw/one.braw', size: 1024, local: 'present', locations: ['a'], availableLocations: ['a'], underReplicated: true },
+  ]);
+
+  expect((await runStatus({ rootDir, paths: ['raw/one.braw'], volumeRoots: [volumeRoot] })).files.map((file) => file.path)).toEqual(['raw/one.braw']);
+});

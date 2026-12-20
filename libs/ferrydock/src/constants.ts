@@ -1,0 +1,27 @@
+export const constants = {
+  // Lives in the repository root and marks it: every command looks for it from the current directory up.
+  CONFIG_NAME: 'ferrydock.config.json',
+  CONFIG_VERSION: 1 as const,
+  // Every file ferrydock writes next to a docked file is `<file name with its extension>.ferrydock.<type>.<ext>`,
+  // so they sort next to it, say who made them and match one glob (`*.ferrydock.*`).
+  // The pointer is the part that goes into git in the file's place.
+  POINTER_SUFFIX: '.ferrydock.pointer.json',
+  POINTER_VERSION: 1 as const,
+  // A copy is written under this suffix and renamed only after it is verified, so an unplugged cable
+  // never leaves a half-written file under the real name.
+  TEMPORARY_SUFFIX: '.ferrydock.tmp',
+  DEFAULT_MIN_COPIES: 2,
+  // A contact sheet committed next to the pointer, so the folder shows what a clip holds while every disk
+  // is unplugged.
+  PREVIEW_SUFFIX: '.ferrydock.preview.jpg',
+  // Height of the bar above the tiles with the file name, duration, resolution and codec, in pixels.
+  PREVIEW_HEADER_HEIGHT_PX: 40,
+  PREVIEW_BACKGROUND: '#111111',
+  GITIGNORE_NAME: '.gitignore',
+  GITIGNORE_BLOCK_START: '# >>> ferrydock: docked files, managed by ferrydock',
+  GITIGNORE_BLOCK_END: '# <<< ferrydock',
+  // Never docked: system clutter, dependencies and version control.
+  IGNORED_NAMES: new Set(['.DS_Store', '.git', 'node_modules', '.Spotlight-V100', '.Trashes', '.fseventsd']),
+  // A remote or project name ends up in paths on disks and in rsync arguments.
+  NAME_PATTERN: /^[A-Za-z0-9][A-Za-z0-9._-]*$/,
+};

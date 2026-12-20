@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "node16",
+    "allowJs": false,
+    "skipLibCheck": true,
+    "strict": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "moduleResolution": "node16",
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+    "declaration": true,
+    "lib": ["es2022"],
+    "types": ["node"],
+    "paths": {
+      "ferrydock/core": ["./libs/core/src/index.ts"]
+    },
+        // Strict rules
+    "noImplicitThis": true,
+    "alwaysStrict": true,
+    "noImplicitReturns": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "declarationMap": true,
+    "noErrorTruncation": true,
+    "noUnusedParameters": true,
+    "noUnusedLocals": true
+  },
+  "include": ["libs/*/src", "*.config.mts", "libs/*/*.config.mts"],
+  "exclude": ["**/dist", "**/node_modules"]
+}

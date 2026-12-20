@@ -1,0 +1,152 @@
+#!/usr/bin/env node
+import { getErrorMessage } from 'ferrydock/core';
+import { parseArgs } from 'node:util';
+import { match, P } from 'ts-pattern';
+import { runAdd } from './commands/runAdd';
+import { runDrop } from './commands/runDrop';
+import { runGet } from './commands/runGet';
+import { runInit } from './commands/runInit';
+import { runRemoteAdd } from './commands/runRemoteAdd';
+import { runStatus } from './commands/runStatus';
+import { constants } from './constants';
+import { findRootDir } from './utils/findRootDir';
+import { formatStatus } from './utils/formatStatus';
+import { getDefaultVolumeRoots } from './utils/getDefaultVolumeRoots';
+import { parseRemoteInput } from './utils/parseRemoteInput';
+
+const usage = `Usage: ferrydock <command> [options]
+
+  init [--project <name>] [--min-copies <n>]   Create ${constants.CONFIG_NAME} here.
+  remote add <name> <path> [--primary]         Add a local dock directory (an external disk). The first remote is
+                                               primary: add copies there; the others are filled by sync.
+  remote add <name> --type <type> <key>=<value>…  Add a remote of any connector, built in or from "connectors".
+  add <path>…                                  Copy files to every connected primary remote, write
+                                               <file>${constants.POINTER_SUFFIX} pointers and
+                                               <file>${constants.PREVIEW_SUFFIX} contact sheets (--no-preview to skip).
+  status [<path>…]                             Where every docked file is and what is short of copies.
+  get [<path>…] [--from <remote>]              Bring docked files back from a connected remote.
+  drop <path>…                                 Remove local files that have enough verified copies.
+
+Disks are looked for in ${getDefaultVolumeRoots().join(', ')}; set FERRYDOCK_VOLUME_ROOTS (":"-separated) to change it.`;
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    from: { type: 'string' },
+    type: { type: 'string' },
+    project: { type: 'string' },
+    'min-copies': { type: 'string' },
+    primary: { type: 'boolean' },
+    'no-preview': { type: 'boolean' },
+    help: { type: 'boolean', short: 'h' },
+  },
+});
+
+// The CLI is the one place that reads the environment; the commands take everything as arguments.
+// eslint-disable-next-line no-process-env
+const volumeRoots = process.env.FERRYDOCK_VOLUME_ROOTS ? process.env.FERRYDOCK_VOLUME_ROOTS.split(':').filter(Boolean) : getDefaultVolumeRoots();
+const log = (message: string) => console.info(message);
+const [command, ...rest] = positionals;
+
+const main = async () => {
+  if (values.help || !command) {
+    console.info(usage);
+
+    return;
+  }
+
+  // Per-file failures are printed and turn the exit code to 1, but never stop the other files.
+  const fail = (message: string) => {
+    console.error(message);
+    process.exitCode = 1;
+  };
+
+  await match(command)
+    .with('init', () => {
+      const minCopies = values['min-copies'] === undefined ? undefined : Number(values['min-copies']);
+
+      if (minCopies !== undefined && (!Number.isInteger(minCopies) || minCopies < 1)) {
+        throw new Error('--min-copies must be a whole number from 1.');
+      }
+
+      const { configPath, config } = runInit({ rootDir: process.cwd(), project: values.project, minCopies });
+
+      console.info(`Created ${configPath} (project "${config.project}", ${config.minCopies} copies). Next: ferrydock remote add <name> <path>`);
+    })
+    .with('remote', async () => {
+      const [subcommand, name, ...settings] = rest;
+
+      if (subcommand !== 'add' || !name) {
+        throw new Error('Usage: ferrydock remote add <name> <path> | ferrydock remote add <name> --type <type> <key>=<value>…');
+      }
+
+      const entry = await runRemoteAdd({
+        rootDir: findRootDir({ cwd: process.cwd() }),
+        name,
+        remote: parseRemoteInput({ settings, type: values.type }),
+        primary: values.primary,
+        volumeRoots,
+      });
+
+      console.info(`Added remote "${name}" (${entry.type}${entry.primary ? ', primary' : ''}).`);
+    })
+    .with('add', async () => {
+      if (rest.length === 0) {
+        throw new Error('Name the files or directories to add.');
+      }
+
+      const results = await runAdd({ rootDir: findRootDir({ cwd: process.cwd() }), paths: rest, volumeRoots, preview: !values['no-preview'], log });
+
+      for (const result of results) {
+        if (result.error) {
+          fail(`✗ ${result.path}: ${result.error}`);
+
+          continue;
+        }
+
+        console.info(
+          `✓ ${result.path}${result.copiedTo.length > 0 ? `  copied to ${result.copiedTo.join(', ')}` : ''}${result.alreadyOn.length > 0 ? `  already on ${result.alreadyOn.join(', ')}` : ''}`,
+        );
+      }
+    })
+    .with('status', async () => {
+      const status = await runStatus({ rootDir: findRootDir({ cwd: process.cwd() }), paths: rest, volumeRoots });
+
+      console.info(formatStatus({ status }).join('\n'));
+    })
+    .with('get', async () => {
+      const results = await runGet({ rootDir: findRootDir({ cwd: process.cwd() }), paths: rest, from: values.from, volumeRoots, log });
+
+      for (const result of results) {
+        match(result)
+          .with({ status: 'restored' }, (restored) => console.info(`✓ ${restored.path}  from ${restored.from}`))
+          .with({ status: 'present' }, (present) => console.info(`· ${present.path}  already here`))
+          .with({ status: 'failed' }, (failed) => fail(`✗ ${failed.path}: ${failed.error}`))
+          .exhaustive();
+      }
+    })
+    .with('drop', async () => {
+      if (rest.length === 0) {
+        throw new Error('Name the files or directories to drop (use . for the whole repository).');
+      }
+
+      const results = await runDrop({ rootDir: findRootDir({ cwd: process.cwd() }), paths: rest, volumeRoots });
+
+      for (const result of results) {
+        match(result)
+          .with({ status: 'dropped' }, (dropped) => console.info(`✓ ${dropped.path}  dropped, verified on ${dropped.verifiedOn.join(', ')}`))
+          .with({ status: 'absent' }, (absent) => console.info(`· ${absent.path}  not here`))
+          .with({ status: 'failed' }, (failed) => fail(`✗ ${failed.path}: ${failed.error}`))
+          .exhaustive();
+      }
+    })
+    .with(P.string, (unknown) => {
+      throw new Error(`Unknown command "${unknown}".\n\n${usage}`);
+    })
+    .exhaustive();
+};
+
+main().catch((error: unknown) => {
+  console.error(getErrorMessage({ error }));
+  process.exitCode = 1;
+});

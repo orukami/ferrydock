@@ -1,3 +1,107 @@
 # ferrydock
 
-CLI (TypeScript, npm) for large files such as RAW videos: sidecar pointers <file>.ferry.json in git, the files themselves on disks and NAS defined in ferrydock.config.json.
+Dock large files (RAW video) on your own disks and NAS instead of git-annex or Git LFS. A small pointer `<file>.ferrydock.pointer.json` next to each file goes into git; the file itself goes to readable folders on the drives you name, and leaves your SSD only once enough verified copies exist.
+
+No git filters, no hash-named object folders, no server: one CLI and two kinds of JSON.
+
+```sh
+ferrydock init --project Film_2026
+ferrydock remote add wd /Volumes/WD_4TB/ferrydock
+ferrydock remote add t7 /Volumes/SAMSUNG_T7/ferrydock
+ferrydock add raw/           # to every connected primary remote
+ferrydock drop raw/          # only when 2 copies are verified right now
+ferrydock get raw/den1/A001_C004.braw
+ferrydock status
+```
+
+## Files
+
+### `ferrydock.config.json` (repository root, committed)
+
+```json
+{
+  "version": 1,
+  "project": "Film_2026",
+  "minCopies": 2,
+  "remotes": {
+    "wd": { "type": "local", "id": "7f3a…", "path": "/Volumes/WD_4TB/ferrydock", "primary": true }
+  }
+}
+```
+
+- `project`: the folder on every remote, so a file lands at `<remote path>/<project>/<path in the repository>`, e.g. `/Volumes/WD_4TB/ferrydock/Film_2026/raw/den1/A001_C004.braw`.
+- `minCopies`: verified copies a file needs before `drop` removes it locally.
+- A `local` remote is recognised by the marker `.ferrydock-remote.json` (with its `id`) in its dock directory: first at `path`, then at the same path under every other mounted volume, so `/Volumes/WD_4TB 1` or a renamed disk still works. One disk can serve several repositories.
+- `connectors`: modules with custom connectors, see [Connectors](#connectors).
+- `primary` (`remote add --primary`; the first remote gets it automatically): `add` copies new files there. Remotes without it, an office NAS for example, are only filled up by `sync`.
+
+### `<file>.ferrydock.pointer.json` (next to each file, committed)
+
+```json
+{
+  "version": 1,
+  "size": 20000000,
+  "fingerprint": "fp1:396896ac…",
+  "addedAt": "2026-12-20T14:46:25.177+01:00",
+  "locations": {
+    "t7": { "path": "Film_2026/raw/den1/A001_C004.braw", "copiedAt": "2026-12-20T14:46:25.279+01:00" },
+    "wd": { "path": "Film_2026/raw/den1/A001_C004.braw", "copiedAt": "2026-12-20T14:46:25.237+01:00" }
+  }
+}
+```
+
+- `fingerprint` (`fp1`): SHA-256 of the size plus 4 MiB from the start, the middle and the end. Identifies a clip in milliseconds; a full checksum comes with `verify --full`.
+- `locations[*].path` is relative to the remote's dock directory.
+
+### `<file>.ferrydock.preview.jpg` (next to each video, committed)
+
+A contact sheet, so the folder (Finder, GitHub) shows what a clip holds while every disk is unplugged: `columns × rows` frames (default 4 × 3, 1280 px wide, around 150–300 KB) spread evenly over the clip, each labelled with its timecode, under a line with the name, length, resolution and codec. ffmpeg jumps to each frame through the index (`-ss` before `-i`), so a 30-minute 4K file costs a dozen seeks, not a full read. The labels are drawn with sharp, not ffmpeg's `drawtext`, which Homebrew's ffmpeg lacks.
+
+`add` writes it and puts `media` (`durationSeconds`, `width`, `height`, `codec`) into the pointer. Files ffmpeg cannot read as video are skipped, and a failed preview never fails `add`. A still image ffmpeg can read (PNG, JPEG, TIFF…) gets a single frame `stillWidth` wide (default 320 px). Nothing is ever scaled up. Settings live under `preview` in the config (`enabled`, `columns`, `rows`, `width`, `stillWidth`, `quality`).
+
+The large file itself is listed by its exact path in a managed block of the root `.gitignore`, so scripts and LUTs next to the clips stay visible to git.
+
+## Commands
+
+| Command                                      | What it does                                                                                                                                                                                                                                                                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `init [--project <name>] [--min-copies <n>]` | Creates the config and the `.gitignore` block.                                                                                                                                                                                                                                                                                  |
+| `remote add <name> <path>`                   | Local dock directory; writes the marker. Refuses a path whose disk is not mounted (never creates folders on the system disk under `/Volumes`).                                                                                                                                                                                  |
+| `add <path>…` | Copies to every connected primary remote and names the primary ones that were skipped; running it again with another one connected tops the copies up. Then streams each file to `<target>.ferrydock.tmp`, fsyncs, verifies size and fingerprint, renames, records the copy in the pointer. Adding again copies only to new remotes. Refuses a file git tracks, a file that changed since it was docked, and an existing different file on a remote. |
+| `status [<path>…]`                           | Remotes and whether they are connected; per file: local / pointer only / changed, copies vs `minCopies`, which remotes are connected.                                                                                                                                                                                           |
+| `get [<path>…] [--from <remote>]`            | Restores missing files from the first connected remote with a good copy (a corrupted one is skipped), verified before rename, modification time kept. Never overwrites a changed local file.                                                                                                                                    |
+| `drop <path>…`                               | Deletes the local file only when at least `minCopies` copies are verified now on connected remotes; what the pointer merely records is not enough.                                                                                                                                                                              |
+
+Disks are looked for in `/Volumes` (macOS) or `/media/<user>`, `/run/media/<user>`, `/media`, `/mnt` (Linux); `FERRYDOCK_VOLUME_ROOTS` (`:`-separated) overrides it.
+
+## Connectors
+
+A remote's `type` names its connector: `local` (a mounted disk, found by its marker) is built in. A connector is a zod schema of the remote's settings and a `connect` function, made with `defineConnector()` from `ferrydock/core`; the built-in ones are written the same way, in its own folder of this repository (`libs/connector-local`). A connector only moves bytes: ferrydock itself writes to a temporary name, reads samples of the copy back to verify it, renames without overwriting and refuses paths that leave the dock directory.
+
+```ts
+// connectors/s3Connector.ts
+import { defineConnector } from 'ferrydock/core';
+import { z } from 'zod';
+
+export const s3Connector = defineConnector({
+  schema: z.object({ type: z.literal('s3'), bucket: z.string(), prefix: z.string() }),
+  connect: async ({ params }) => {
+    // Return { status: 'unavailable', reason } when it cannot be reached, otherwise a connection with
+    // location, stat, readRanges, upload, download, rename and remove.
+  },
+});
+```
+
+List the module in the config, `"connectors": ["./connectors/s3Connector.ts"]` (a path from the repository root or a package name; TypeScript runs as is), and add a remote with `ferrydock remote add archive --type s3 bucket=raw prefix=film`. A connector with the type of a built-in one replaces it.
+
+## Not yet
+
+- Previews of Blackmagic RAW (`.braw`) and R3D: ffmpeg cannot decode them.
+- An `ssh` connector (a NAS or the NUC by its alias from `~/.ssh/config`), transfer through `rsync` (to `.ferrydock.tmp`, verified remotely, then renamed).
+- `sync`: copy files short of `minCopies` to connected remotes.
+- `verify [--full]`: read copies back from the disks.
+- Moving a docked file inside the repository (`mv` with its pointer works; the copies keep their old path).
+
+## Development
+
+A pnpm workspace: `libs/ferrydock` is the published package (CLI, commands, pointers, previews), `libs/core` is shipped inside it as `ferrydock/core`, and every built-in connector is a private package in `libs/connector-<type>`, bundled into `ferrydock` by tsup. `pnpm install`, `pnpm test`, `pnpm tsc`, `pnpm lint`, `pnpm build`. Node 20+.

@@ -1,0 +1,15 @@
+{
+  "name": "@ferrydock/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "What a connector is written with. Not published on its own: ferrydock ships it as ferrydock/core.",
+  "license": "MIT",
+  "main": "src/index.ts",
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "vitest": "^3.2.0"
+  }
+}

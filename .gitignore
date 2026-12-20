@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+# Build output (tsup)
+dist/
+# Copied from the root by scripts/copyPackageFiles.mjs
+libs/ferrydock/README.md
+libs/ferrydock/LICENSE
+# Claude Code worktrees and personal settings
+.claude/worktrees/
+.claude/settings.local.json
+# macOS
+.DS_Store
+*.tsbuildinfo

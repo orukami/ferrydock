@@ -1,0 +1,17 @@
+{
+  "name": "@ferrydock/connector-local",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The local connector of ferrydock: a dock directory on a disk mounted on this machine, found by its marker file. Not published on its own: ferrydock bundles it.",
+  "license": "MIT",
+  "main": "src/index.ts",
+  "dependencies": {
+    "luxon": "^3.7.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/luxon": "^3.7.6",
+    "@types/node": "^22.14.0",
+    "vitest": "^3.2.0"
+  }
+}
