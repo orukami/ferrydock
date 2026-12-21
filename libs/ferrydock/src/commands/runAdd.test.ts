@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
@@ -8,7 +8,7 @@ import { runAdd } from './runAdd';
 import { runInit } from './runInit';
 import { runRemoteAdd } from './runRemoteAdd';
 
-test('Should copy files to readable paths on every remote and write pointers and .gitignore', async () => {
+test('Should copy files to readable paths on every remote and write pointers, leaving .gitignore alone', async () => {
   const rootDir = mkdtempSync(join(tmpdir(), 'ferrydock-'));
   const volumeRoot = mkdtempSync(join(tmpdir(), 'ferrydock-volumes-'));
   const clip = randomBytes(64 * 1024);
@@ -43,7 +43,7 @@ test('Should copy files to readable paths on every remote and write pointers and
     },
   });
 
-  expect(readFileSync(join(rootDir, '.gitignore'), 'utf8')).toContain('\n/raw/den1/A001.braw\n');
+  expect(existsSync(join(rootDir, '.gitignore'))).toBe(false);
 
   expect(readFileSync(join(rootDir, 'raw', 'den1', 'A001.braw')).equals(clip)).toBe(true);
 });

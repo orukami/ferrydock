@@ -35,8 +35,6 @@ test.skipIf(!hasFfmpeg)('Should write a 4×3 contact sheet next to a docked vide
   expect(await sharp(join(rootDir, 'clip.mov.ferrydock.preview.jpg')).metadata()).toMatchObject({ format: 'jpeg', width: 1280, height: 40 + 3 * 180 });
 
   expect(JSON.parse(readFileSync(join(rootDir, 'clip.mov.ferrydock.pointer.json'), 'utf8')).media).toEqual({ durationSeconds: 60, width: 640, height: 360, codec: 'h264' });
-
-  expect(readFileSync(join(rootDir, '.gitignore'), 'utf8')).not.toContain('preview');
 });
 
 test.skipIf(!hasFfmpeg)('Should write a 320 px preview of a large image and keep a small one at its own size', async () => {

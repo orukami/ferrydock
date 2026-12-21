@@ -1,4 +1,5 @@
 import { readJsonFile } from 'ferrydock/core';
+import { existsSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { constants } from '../constants';
 import { configSchema } from '../schemas/configSchema';
@@ -14,15 +15,11 @@ export type RunCheckArgs = {
   all?: boolean;
 };
 
-// The files a commit would add to git that should go through ferrydock: new ones matching `track`, and
-// ones over `maxGitFileSizeMb`. Only the config file is read: no connector is loaded, so the hook stays
-// fast and works with every disk unplugged.
+// The files a commit would add to git that should go through ferrydock: new ones matching `track`, ones
+// already docked (a pointer next to them, whether `track` covers them or not) and ones over
+// `maxGitFileSizeMb`. No connector is loaded, so the hook stays fast and works with every disk unplugged.
 export const runCheck = ({ rootDir, all = false }: RunCheckArgs) => {
   const config = readJsonFile({ path: join(rootDir, constants.CONFIG_NAME), schema: configSchema });
-
-  if (config.track.length === 0 && config.maxGitFileSizeMb === undefined) {
-    return [];
-  }
 
   const isTracked = createTrackMatcher({ track: config.track });
   const paths = listIndexedFiles({ rootDir, all }).filter((path) => isDockableName({ name: basename(path) }));
@@ -34,6 +31,10 @@ export const runCheck = ({ rootDir, all = false }: RunCheckArgs) => {
 
     if (isTracked(path)) {
       return [{ path, reason: 'track', size }];
+    }
+
+    if (existsSync(join(rootDir, `${path}${constants.POINTER_SUFFIX}`))) {
+      return [{ path, reason: 'docked', size }];
     }
 
     return size > limitBytes ? [{ path, reason: 'size', size }] : [];

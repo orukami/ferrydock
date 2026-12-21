@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { runInit } from './runInit';
 
-test('Should write the config and the managed .gitignore block, and refuse a second init', () => {
+test('Should write the config, leave .gitignore alone and refuse a second init', () => {
   const rootDir = mkdtempSync(join(tmpdir(), 'ferrydock-'));
 
   runInit({ rootDir, project: 'Projekt_X' });
@@ -20,7 +20,7 @@ test('Should write the config and the managed .gitignore block, and refuse a sec
     remotes: {},
   });
 
-  expect(readFileSync(join(rootDir, '.gitignore'), 'utf8')).toBe('# >>> ferrydock: docked files, managed by ferrydock\n# <<< ferrydock\n');
+  expect(existsSync(join(rootDir, '.gitignore'))).toBe(false);
 
   expect(() => runInit({ rootDir, project: 'Projekt_X' })).toThrow('already exists');
 });

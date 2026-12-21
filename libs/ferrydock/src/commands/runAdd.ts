@@ -16,7 +16,6 @@ import { matchesRemoteFile } from '../utils/matchesRemoteFile';
 import { readPointer } from '../utils/readPointer';
 import { resolveRemote } from '../utils/resolveRemote';
 import { toRepoPath } from '../utils/toRepoPath';
-import { updateGitignore } from '../utils/updateGitignore';
 import { uploadVerified } from '../utils/uploadVerified';
 import { writePointer } from '../utils/writePointer';
 import { writePreview } from '../utils/writePreview';
@@ -137,9 +136,6 @@ export const runAdd = async ({ rootDir, paths, volumeRoots, preview = true, log 
         log(`${repoPath} → ${target.name}`);
         await uploadVerified({ connection: target.connection, localPath: filePath, path: locationPath, expected: current });
         pointer.locations[target.name] = { path: locationPath, copiedAt: DateTime.now().toISO() };
-        // Ignored before the pointer appears, so the docked file never shows up in `git status` as new, and
-        // only once a copy exists, so a file that failed is not hidden from git.
-        updateGitignore({ rootDir, repoPaths: [repoPath] });
         writePointer({ pointerPath, pointer });
         result.copiedTo.push(target.name);
       }
@@ -152,7 +148,6 @@ export const runAdd = async ({ rootDir, paths, volumeRoots, preview = true, log 
         }
       }
 
-      updateGitignore({ rootDir, repoPaths: [repoPath] });
       writePointer({ pointerPath, pointer });
     } catch (error) {
       result.error = getErrorMessage({ error });

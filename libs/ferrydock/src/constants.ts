@@ -19,9 +19,6 @@ export const constants = {
   // Height of the bar above the tiles with the file name, duration, resolution and codec, in pixels.
   PREVIEW_HEADER_HEIGHT_PX: 40,
   PREVIEW_BACKGROUND: '#111111',
-  GITIGNORE_NAME: '.gitignore',
-  GITIGNORE_BLOCK_START: '# >>> ferrydock: docked files, managed by ferrydock',
-  GITIGNORE_BLOCK_END: '# <<< ferrydock',
   // Never docked: system clutter, dependencies and version control.
   IGNORED_NAMES: new Set(['.DS_Store', '.git', 'node_modules', '.Spotlight-V100', '.Trashes', '.fseventsd']),
   // A Git LFS pointer is a small text file in place of the real one; ferrydock never docks it as the file.
@@ -33,6 +30,8 @@ export const constants = {
   HOOK_NAME: 'pre-commit',
   HOOK_MARKER_START: '# >>> ferrydock pre-commit (managed by `ferrydock hook install`)',
   HOOK_MARKER_END: '# <<< ferrydock',
+  // Why `check` refuses a file, as the terminal says it.
+  CHECK_REASON_LABELS: { track: 'matches "track"', docked: 'already docked', size: 'over "maxGitFileSizeMb"' },
   BYTES_PER_MEGABYTE: 1024 * 1024,
   // A remote or project name ends up in paths on disks and in rsync arguments.
   NAME_PATTERN: /^[A-Za-z0-9][A-Za-z0-9._-]*$/,

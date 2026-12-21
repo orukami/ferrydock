@@ -5,8 +5,8 @@ export type ToRepoPathArgs = {
   path: string;
 };
 
-// A path relative to the repository root with `/` separators, as it is written into pointers and
-// .gitignore. A path outside the repository is an error: ferrydock only docks files the repository owns.
+// A path relative to the repository root with `/` separators, as it is written into pointers. A
+// path outside the repository is an error: ferrydock only docks files the repository owns.
 export const toRepoPath = ({ rootDir, path }: ToRepoPathArgs) => {
   const repoPath = relative(rootDir, resolve(rootDir, path));
 

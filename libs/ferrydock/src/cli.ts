@@ -37,8 +37,8 @@ const usage = `Usage: ferrydock <command> [options]
                                                from the local file or another connected remote.
   drop <path>…                                 Remove local files that have enough verified copies.
   check [--all]                                Fail when a commit would add a file git should not hold: a new
-                                               file matching "track" or over "maxGitFileSizeMb" (--all: every
-                                               file in the index, for CI).
+                                               file matching "track", a docked one or one over
+                                               "maxGitFileSizeMb" (--all: every file in the index, for CI).
   hook install                                 Write the git pre-commit hook that runs check.
 
 Disks are looked for in ${getDefaultVolumeRoots().join(', ')}; set FERRYDOCK_VOLUME_ROOTS (":"-separated) to change it.`;
@@ -103,7 +103,7 @@ const main = async () => {
 
       const { configPath, config } = runInit({ rootDir: process.cwd(), project: values.project, minCopies });
 
-      console.info(`Created ${configPath} (project "${config.project}", ${config.minCopies} copies). Next: ferrydock remote add <name> <path>`);
+      console.info(`Created ${configPath} (project "${config.project}", ${config.minCopies} copies). Next: ferrydock remote add <name> <path>, and ferrydock hook install to keep large files out of commits.`);
     })
     .with('remote', async () => {
       const [subcommand, name, ...settings] = rest;

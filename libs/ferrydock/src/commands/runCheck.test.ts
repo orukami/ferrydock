@@ -55,6 +55,19 @@ test('Should flag a new file over maxGitFileSizeMb even when track does not cove
   expect(runCheck({ rootDir })).toEqual([{ path: 'big.bin', reason: 'size', size: 2 * 1024 * 1024 }]);
 });
 
+test('Should flag a docked file that neither track nor the size limit covers', () => {
+  const rootDir = mkdtempSync(join(tmpdir(), 'ferrydock-'));
+
+  execFileSync('git', ['init', '-q'], { cwd: rootDir });
+  runInit({ rootDir, project: 'film' });
+  writeFileSync(join(rootDir, 'clip.mov'), randomBytes(1024));
+  writeFileSync(join(rootDir, 'clip.mov.ferrydock.pointer.json'), '{}');
+  writeFileSync(join(rootDir, 'notes.txt'), 'scene 1');
+  execFileSync('git', ['add', '-A'], { cwd: rootDir });
+
+  expect(runCheck({ rootDir })).toEqual([{ path: 'clip.mov', reason: 'docked', size: 1024 }]);
+});
+
 test('Should flag nothing when the config has neither track nor a size limit', () => {
   const rootDir = mkdtempSync(join(tmpdir(), 'ferrydock-'));
 

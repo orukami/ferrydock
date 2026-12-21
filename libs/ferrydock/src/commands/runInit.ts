@@ -5,7 +5,6 @@ import { constants } from '../constants';
 import { configSchema } from '../schemas/configSchema';
 import { nameSchema } from '../schemas/nameSchema';
 import { getRepositoryName } from '../utils/getRepositoryName';
-import { updateGitignore } from '../utils/updateGitignore';
 
 export type RunInitArgs = {
   rootDir: string;
@@ -14,7 +13,7 @@ export type RunInitArgs = {
   minCopies?: number;
 };
 
-// Creates `ferrydock.config.json` with no remotes yet and the managed block in .gitignore.
+// Creates `ferrydock.config.json` with no remotes yet.
 export const runInit = ({ rootDir, project, minCopies }: RunInitArgs) => {
   const configPath = join(rootDir, constants.CONFIG_NAME);
 
@@ -33,7 +32,6 @@ export const runInit = ({ rootDir, project, minCopies }: RunInitArgs) => {
   const config = configSchema.parse({ version: constants.CONFIG_VERSION, project: parsedProject.data, minCopies: minCopies ?? constants.DEFAULT_MIN_COPIES });
 
   writeJsonAtomic({ path: configPath, value: config });
-  updateGitignore({ rootDir, repoPaths: [] });
 
   return { configPath, config };
 };
