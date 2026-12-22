@@ -4,6 +4,12 @@ description: 'What changed in each release of ferrydock.'
 icon: 'clock-rotate-left'
 ---
 
+<Update label="0.7.0" description="December 22, 2026">
+  - New command [`global sync`](/commands/global-sync): runs `sync` in every repository on this machine that a ferrydock command ran in, from any directory.
+  - New built-in connector [`rclone`](/connectors/rclone): docks files on another machine over SSH, or on S3, B2, Google Drive and other cloud storage. It needs rclone installed.
+  - [`remote add`](/commands/remote-add) refuses a dock directory that is already a remote through another connector, because it would count as two copies.
+</Update>
+
 <Update label="0.6.0" description="December 21, 2026">
   - `init` and `add` no longer write to `.gitignore`. A ferrydock block an older version wrote there is left as it is and can be deleted.
   - [`check`](/commands/check) also refuses a docked file that `track` does not cover, so the [pre-commit hook](/commands/hook-install) keeps every docked file out of commits.
