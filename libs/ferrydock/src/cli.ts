@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { getErrorMessage } from 'ferrydock/core';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { match, P } from 'ts-pattern';
 import packageJson from '../package.json';
@@ -7,17 +9,23 @@ import { runAdd } from './commands/runAdd';
 import { runCheck } from './commands/runCheck';
 import { runDrop } from './commands/runDrop';
 import { runGet } from './commands/runGet';
+import { runGlobalSync } from './commands/runGlobalSync';
 import { runHookInstall } from './commands/runHookInstall';
 import { runInit } from './commands/runInit';
 import { runRemoteAdd } from './commands/runRemoteAdd';
 import { runStatus } from './commands/runStatus';
 import { runSync } from './commands/runSync';
 import { constants } from './constants';
-import { findRootDir } from './utils/findRootDir';
+import { findProjectRootDir } from './utils/findProjectRootDir';
 import { formatCheckViolations } from './utils/formatCheckViolations';
 import { formatStatus } from './utils/formatStatus';
+import { formatSyncFileResult } from './utils/formatSyncFileResult';
 import { getDefaultVolumeRoots } from './utils/getDefaultVolumeRoots';
+import { getProjectsPath } from './utils/getProjectsPath';
 import { parseRemoteInput } from './utils/parseRemoteInput';
+
+// eslint-disable-next-line no-process-env
+const projectsPath = getProjectsPath({ configHome: process.env.XDG_CONFIG_HOME || join(homedir(), '.config') });
 
 const usage = `Usage: ferrydock <command> [options]
 
@@ -40,6 +48,9 @@ const usage = `Usage: ferrydock <command> [options]
                                                file matching "track", a docked one or one over
                                                "maxGitFileSizeMb" (--all: every file in the index, for CI).
   hook install                                 Write the git pre-commit hook that runs check.
+  global sync                                  Run sync in every repository on this machine that a ferrydock
+                                               command ever ran in, from any directory (the list is in
+                                               ${projectsPath}).
 
 Disks are looked for in ${getDefaultVolumeRoots().join(', ')}; set FERRYDOCK_VOLUME_ROOTS (":"-separated) to change it.`;
 
@@ -103,6 +114,8 @@ const main = async () => {
 
       const { configPath, config } = runInit({ rootDir: process.cwd(), project: values.project, minCopies });
 
+      findProjectRootDir({ cwd: process.cwd(), projectsPath });
+
       console.info(`Created ${configPath} (project "${config.project}", ${config.minCopies} copies). Next: ferrydock remote add <name> <path>, and ferrydock hook install to keep large files out of commits.`);
     })
     .with('remote', async () => {
@@ -113,7 +126,7 @@ const main = async () => {
       }
 
       const entry = await runRemoteAdd({
-        rootDir: findRootDir({ cwd: process.cwd() }),
+        rootDir: findProjectRootDir({ cwd: process.cwd(), projectsPath }),
         name,
         remote: parseRemoteInput({ settings, type: values.type }),
         primary: values.primary,
@@ -124,7 +137,7 @@ const main = async () => {
       console.info(`Added remote "${name}" (${entry.type}${entry.primary ? ', primary' : ''}).`);
     })
     .with('add', async () => {
-      const results = await runAdd({ rootDir: findRootDir({ cwd: process.cwd() }), paths: rest, volumeRoots, preview: !values['no-preview'], log });
+      const results = await runAdd({ rootDir: findProjectRootDir({ cwd: process.cwd(), projectsPath }), paths: rest, volumeRoots, preview: !values['no-preview'], log });
 
       if (results.length === 0) {
         console.info('Nothing new to dock.');
@@ -143,12 +156,12 @@ const main = async () => {
       }
     })
     .with('status', async () => {
-      const status = await runStatus({ rootDir: findRootDir({ cwd: process.cwd() }), paths: rest, volumeRoots });
+      const status = await runStatus({ rootDir: findProjectRootDir({ cwd: process.cwd(), projectsPath }), paths: rest, volumeRoots });
 
       console.info(formatStatus({ status, verbose: values.verbose }).join('\n'));
     })
     .with('get', async () => {
-      const results = await runGet({ rootDir: findRootDir({ cwd: process.cwd() }), paths: rest, from: values.from, volumeRoots, log });
+      const results = await runGet({ rootDir: findProjectRootDir({ cwd: process.cwd(), projectsPath }), paths: rest, from: values.from, volumeRoots, log });
 
       for (const result of results) {
         match(result)
@@ -163,15 +176,37 @@ const main = async () => {
         throw new Error('sync takes no arguments: it copies every docked file to every connected remote that lacks it.');
       }
 
-      const results = await runSync({ rootDir: findRootDir({ cwd: process.cwd() }), volumeRoots, log });
+      const results = await runSync({ rootDir: findProjectRootDir({ cwd: process.cwd(), projectsPath }), volumeRoots, log });
 
       for (const result of results) {
-        match(result)
-          .with({ status: 'synced' }, (synced) =>
-            console.info(`✓ ${synced.path}  copied to ${synced.copiedTo.join(', ')} from ${synced.from}${synced.alreadyOn.length > 0 ? `  already on ${synced.alreadyOn.join(', ')}` : ''}`),
-          )
-          .with({ status: 'upToDate' }, (upToDate) => console.info(`· ${upToDate.path}  already on ${upToDate.alreadyOn.join(', ')}`))
-          .with({ status: 'failed' }, (failed) => fail(`✗ ${failed.path}: ${failed.copiedTo.length > 0 ? `copied to ${failed.copiedTo.join(', ')}, then ` : ''}${failed.error}`))
+        (result.status === 'failed' ? fail : console.info)(formatSyncFileResult({ result }));
+      }
+    })
+    .with('global', async () => {
+      const [subcommand, ...extra] = rest;
+
+      if (subcommand !== 'sync' || extra.length > 0) {
+        throw new Error('Usage: ferrydock global sync');
+      }
+
+      const projects = await runGlobalSync({ projectsPath, volumeRoots, log });
+
+      if (projects.length === 0) {
+        console.info(`No repository registered in ${projectsPath} yet: run any ferrydock command in a repository once.`);
+      }
+
+      for (const project of projects) {
+        match(project)
+          .with({ status: 'synced' }, (synced) => {
+            console.info(`\n▸ ${synced.project}  ${synced.rootDir}`);
+
+            for (const result of synced.files) {
+              (result.status === 'failed' ? fail : console.info)(formatSyncFileResult({ result }));
+            }
+          })
+          .with({ status: 'skipped' }, (skipped) => console.info(`\n· ${skipped.project}  ${skipped.rootDir}  no remote connected, skipped`))
+          .with({ status: 'missing' }, (missing) => console.info(`\n· ${missing.rootDir}  no ${constants.CONFIG_NAME} there any more, skipped`))
+          .with({ status: 'failed' }, (failed) => fail(`\n✗ ${failed.rootDir}: ${failed.error}`))
           .exhaustive();
       }
     })
@@ -180,7 +215,7 @@ const main = async () => {
         throw new Error('Name the files or directories to drop (use . for the whole repository).');
       }
 
-      const results = await runDrop({ rootDir: findRootDir({ cwd: process.cwd() }), paths: rest, volumeRoots });
+      const results = await runDrop({ rootDir: findProjectRootDir({ cwd: process.cwd(), projectsPath }), paths: rest, volumeRoots });
 
       for (const result of results) {
         match(result)
@@ -191,7 +226,7 @@ const main = async () => {
       }
     })
     .with('check', () => {
-      const violations = runCheck({ rootDir: findRootDir({ cwd: process.cwd() }), all: values.all });
+      const violations = runCheck({ rootDir: findProjectRootDir({ cwd: process.cwd(), projectsPath }), all: values.all });
 
       if (violations.length > 0) {
         console.error(formatCheckViolations({ violations }).join('\n'));
@@ -203,7 +238,7 @@ const main = async () => {
         throw new Error('Usage: ferrydock hook install');
       }
 
-      const { hookPath, updated } = runHookInstall({ rootDir: findRootDir({ cwd: process.cwd() }) });
+      const { hookPath, updated } = runHookInstall({ rootDir: findProjectRootDir({ cwd: process.cwd(), projectsPath }) });
 
       console.info(`${updated ? 'Updated' : 'Installed'} ${hookPath}: commits are checked with \`ferrydock check\`.`);
     })

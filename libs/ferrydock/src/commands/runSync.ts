@@ -14,6 +14,7 @@ import { listPointers } from '../utils/listPointers';
 import { loadConfig } from '../utils/loadConfig';
 import { matchesPointer } from '../utils/matchesPointer';
 import { matchesRemoteFile } from '../utils/matchesRemoteFile';
+import { NoRemoteConnectedError } from '../utils/NoRemoteConnectedError';
 import { readPointer } from '../utils/readPointer';
 import { resolveRemote } from '../utils/resolveRemote';
 import { toRepoPath } from '../utils/toRepoPath';
@@ -43,7 +44,7 @@ export const runSync = async ({ rootDir, volumeRoots, log = () => undefined }: R
   const unavailable = remotes.flatMap((remote) => (remote.status === 'unavailable' ? [`${remote.name}: ${remote.reason}`] : []));
 
   if (available.length === 0) {
-    throw new Error(`No remote is connected:\n${unavailable.join('\n')}`);
+    throw new NoRemoteConnectedError({ reasons: unavailable });
   }
 
   if (unavailable.length > 0) {

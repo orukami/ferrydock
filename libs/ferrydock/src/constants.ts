@@ -11,6 +11,11 @@ export const constants = {
   // never leaves a half-written file under the real name.
   TEMPORARY_SUFFIX: '.ferrydock.tmp',
   DEFAULT_MIN_COPIES: 2,
+  // Every repository a ferrydock command ran in, so `global sync` can go through them from anywhere:
+  // <config home>/ferrydock/projects.json, on this machine only (paths differ between machines).
+  GLOBAL_DIR_NAME: 'ferrydock',
+  PROJECTS_FILE_NAME: 'projects.json',
+  PROJECTS_VERSION: 1 as const,
   // `sync` stages a file that is not in the working copy in a fresh directory under the system temp dir.
   SYNC_STAGING_PREFIX: 'ferrydock-sync-',
   // A contact sheet committed next to the pointer, so the folder shows what a clip holds while every disk

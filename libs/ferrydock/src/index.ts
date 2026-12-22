@@ -1,14 +1,18 @@
 export { runAdd } from './commands/runAdd';
 export { runDrop } from './commands/runDrop';
 export { runGet } from './commands/runGet';
+export { runGlobalSync } from './commands/runGlobalSync';
 export { runInit } from './commands/runInit';
 export { runRemoteAdd } from './commands/runRemoteAdd';
 export { runStatus } from './commands/runStatus';
+export { runSync } from './commands/runSync';
 export { configSchema } from './schemas/configSchema';
 export { pointerSchema } from './schemas/pointerSchema';
 export type { AddFileResult } from './types/AddFileResult';
 export type { Config } from './types/Config';
 export type { DropFileResult } from './types/DropFileResult';
 export type { GetFileResult } from './types/GetFileResult';
+export type { GlobalSyncProjectResult } from './types/GlobalSyncProjectResult';
 export type { Pointer } from './types/Pointer';
 export type { StatusResult } from './types/StatusResult';
+export type { SyncFileResult } from './types/SyncFileResult';
