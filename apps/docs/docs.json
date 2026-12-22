@@ -69,7 +69,7 @@
       },
       {
         "group": "Connectors",
-        "pages": ["connectors/overview", "connectors/local", "connectors/custom"]
+        "pages": ["connectors/overview", "connectors/local", "connectors/rclone", "connectors/custom"]
       },
       {
         "group": "Other",

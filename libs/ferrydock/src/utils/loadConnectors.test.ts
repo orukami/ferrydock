@@ -92,5 +92,5 @@ test('Should name the remote and the known types when a remote has a type no con
     JSON.stringify({ ...JSON.parse(readFileSync(join(rootDir, 'ferrydock.config.json'), 'utf8')), remotes: { cloud: { type: 's3', bucket: 'raw' } } }),
   );
 
-  await expect(runStatus({ rootDir, paths: [], volumeRoots: [] })).rejects.toThrow('remote "cloud" has the unknown type "s3". Known: local.');
+  await expect(runStatus({ rootDir, paths: [], volumeRoots: [] })).rejects.toThrow('remote "cloud" has the unknown type "s3". Known: local, rclone.');
 });

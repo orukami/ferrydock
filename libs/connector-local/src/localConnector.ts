@@ -1,12 +1,10 @@
-import { defineConnector, writeJsonAtomic } from 'ferrydock/core';
+import { coreConstants, defineConnector, findRemoteWithId, writeJsonAtomic, type RemoteMarker } from 'ferrydock/core';
 import { DateTime } from 'luxon';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { constants } from './constants';
 import { localRemoteSchema } from './schemas/localRemoteSchema';
 import { localSetupInputSchema } from './schemas/localSetupInputSchema';
-import { RemoteMarker } from './types/RemoteMarker';
 import { createLocalConnection } from './utils/createLocalConnection';
 import { findLocalRemoteDir } from './utils/findLocalRemoteDir';
 import { findVolumeDir } from './utils/findVolumeDir';
@@ -48,16 +46,16 @@ export const localConnector = defineConnector({
 
     // A disk another repository already docks on keeps its marker, so it is one remote for all of them.
     const existingMarker = readRemoteMarker({ dir });
-    const marker: RemoteMarker = existingMarker ?? { version: constants.REMOTE_MARKER_VERSION, id: randomUUID(), name, createdAt: DateTime.now().toISO() };
+    const marker: RemoteMarker = existingMarker ?? { version: coreConstants.REMOTE_MARKER_VERSION, id: randomUUID(), name, createdAt: DateTime.now().toISO() };
 
     if (!existingMarker) {
-      writeJsonAtomic({ path: join(dir, constants.REMOTE_MARKER_NAME), value: marker });
+      writeJsonAtomic({ path: join(dir, coreConstants.REMOTE_MARKER_NAME), value: marker });
     }
 
-    const duplicate = Object.entries(remotes).find(([, other]) => localRemoteSchema.safeParse(other).data?.id === marker.id);
+    const duplicate = findRemoteWithId({ remotes, id: marker.id });
 
     if (duplicate) {
-      throw new Error(`${dir} is already the remote "${duplicate[0]}".`);
+      throw new Error(`${dir} is already the remote "${duplicate}".`);
     }
 
     return { type: 'local' as const, id: marker.id, path: dir };

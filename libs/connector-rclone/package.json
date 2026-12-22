@@ -1,0 +1,17 @@
+{
+  "name": "@ferrydock/connector-rclone",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The rclone connector of ferrydock: a dock directory on another machine over ssh or on any storage rclone reaches (S3, B2, Google Drive). Not published on its own: ferrydock bundles it.",
+  "license": "MIT",
+  "main": "src/index.ts",
+  "dependencies": {
+    "luxon": "^3.7.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/luxon": "^3.7.6",
+    "@types/node": "^22.14.0",
+    "vitest": "^3.2.0"
+  }
+}

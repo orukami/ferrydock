@@ -4,6 +4,6 @@ import { z } from 'zod';
 // there. The connector's own settings are kept as they are and checked by the connector's schema when
 // the config is loaded.
 export const remoteEntrySchema = z.looseObject({
-  type: z.string().min(1).describe('The connector: `local` or one from `connectors`.'),
+  type: z.string().min(1).describe('The connector: `local`, `rclone` or one from `connectors`.'),
   primary: z.boolean().default(false).describe('`add` copies new files here; other remotes are only filled up by `sync`.'),
 });

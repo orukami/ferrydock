@@ -23,14 +23,15 @@ The first form adds a folder on a disk. The second one adds a remote of any [con
 ```bash
 ferrydock remote add wd /Volumes/WD_4TB/ferrydock
 ferrydock remote add t7 /Volumes/SAMSUNG_T7/ferrydock --primary
-ferrydock remote add archive --type s3 bucket=raw prefix=film
+ferrydock remote add nuc --type rclone ssh=nuc path=/mnt/wd/ferrydock
+ferrydock remote add cloud --type rclone path=b2:raw/ferrydock
 ```
 
-`s3` in the last line stands for a connector you write yourself; only `local` is built in.
+The last two reach another machine over SSH and cloud storage, see [SSH and cloud](/connectors/rclone). Any other type is a [connector you write yourself](/connectors/custom).
 
 ## Good to know
 
 - Point the path at a folder for all your projects, such as `/Volumes/WD_4TB/ferrydock`. Each project gets its own folder inside it.
-- On a mounted disk, missing folders are created. A disk that is not mounted is refused.
+- On a mounted disk, missing folders are created. A disk that is not mounted is refused. Over the network, only the last folder is created.
 - A path inside the repository is refused, and so is a folder that is already a remote under another name.
 - There is no command to rename or remove a remote; edit `remotes` in the config. After a rename, run [`sync`](/commands/sync) with the disk connected, so the pointers record the copies under the new name.

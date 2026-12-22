@@ -33,6 +33,8 @@ const usage = `Usage: ferrydock <command> [options]
   init [--project <name>] [--min-copies <n>]   Create ${constants.CONFIG_NAME} here (project: the repository's name).
   remote add <name> <path> [--primary]         Add a local dock directory (an external disk). The first remote is
                                                primary: add copies there; the others are filled by sync.
+  remote add <name> --type rclone ssh=<host> path=<dir>  Add a dock directory on another machine, over ssh.
+  remote add <name> --type rclone path=<remote>:<dir>  Add one on any rclone remote (S3, B2, Google Drive…).
   remote add <name> --type <type> <key>=<value>…  Add a remote of any connector, built in or from "connectors".
   add [<path>…]                                Copy files to every connected primary remote, write
                                                <file>${constants.POINTER_SUFFIX} pointers and
@@ -116,7 +118,9 @@ const main = async () => {
 
       findProjectRootDir({ cwd: process.cwd(), projectsPath });
 
-      console.info(`Created ${configPath} (project "${config.project}", ${config.minCopies} copies). Next: ferrydock remote add <name> <path>, and ferrydock hook install to keep large files out of commits.`);
+      console.info(
+        `Created ${configPath} (project "${config.project}", ${config.minCopies} copies). Next: ferrydock remote add <name> <path>, and ferrydock hook install to keep large files out of commits.`,
+      );
     })
     .with('remote', async () => {
       const [subcommand, name, ...settings] = rest;

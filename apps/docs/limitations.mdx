@@ -5,7 +5,7 @@ icon: 'road-barrier'
 ---
 
 - **No full check of the copies.** ferrydock compares [samples](/how-it-works#the-fingerprint), not every byte. A `verify` command that reads whole copies back is planned.
-- **No SSH.** A NAS works when it is mounted as a disk. A connector that reaches a machine over SSH is planned; until then, you can write a [custom one](/connectors/custom).
+- **No resumed transfers.** A copy [over the network](/connectors/rclone) that was interrupted starts that file again.
 - **No previews of `.braw` and R3D.** ffmpeg cannot decode them.
 - **No versions.** A file that changed since it was docked is refused. Save it under a new name.
 - **Moved files keep their old path on the disks.** The pointer still leads to them.

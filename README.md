@@ -8,6 +8,7 @@ No git filters, no hash-named object folders, no server: one CLI and two kinds o
 ferrydock init --project Film_2026
 ferrydock remote add wd /Volumes/WD_4TB/ferrydock
 ferrydock remote add t7 /Volumes/SAMSUNG_T7/ferrydock
+ferrydock remote add nuc --type rclone ssh=nuc path=/mnt/wd/ferrydock   # a disk in another machine
 ferrydock hook install       # keep the large files out of commits
 ferrydock add raw/           # to every connected primary remote
 ferrydock add                # every new file matching "track"
@@ -76,6 +77,7 @@ ferrydock never touches `.gitignore`. Run `ferrydock hook install` once per clon
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `init [--project <name>] [--min-copies <n>]` | Creates the config.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `remote add <name> <path>`                   | Local dock directory; writes the marker. Refuses a path whose disk is not mounted (never creates folders on the system disk under `/Volumes`).                                                                                                                                                                                                                                                                                                                                                                           |
+| `remote add <name> --type rclone …`          | Dock directory on another machine (`ssh=<host> path=<dir>`) or on any rclone remote (`path=<remote>:<dir>`), see [rclone](#rclone); writes the marker. |
 | `add [<path>…]`                              | Without paths: every file matching `track` that has no pointer yet. Copies to every connected primary remote and names the primary ones that were skipped; running it again with another one connected tops the copies up. Then streams each file to `<target>.ferrydock.tmp`, fsyncs, verifies size and fingerprint, renames, records the copy in the pointer. Adding again copies only to new remotes. Refuses a file git tracks, a file that changed since it was docked, and an existing different file on a remote. |
 | `status [<path>…]`                           | Remotes and whether they are connected; per file: local / pointer only / changed, copies vs `minCopies`, which remotes are connected. Files matching `track` without a pointer are listed as not docked yet.                                                                                                                                                                                                                                                                                                             |
 | `get [<path>…] [--from <remote>]`            | Restores missing files from the first connected remote with a good copy (a corrupted one is skipped), verified before rename, modification time kept. Never overwrites a changed local file.                                                                                                                                                                                                                                                                                                                             |
@@ -89,7 +91,27 @@ Disks are looked for in `/Volumes` (macOS) or `/media/<user>`, `/run/media/<user
 
 ## Connectors
 
-A remote's `type` names its connector: `local` (a mounted disk, found by its marker) is built in. A connector is a zod schema of the remote's settings and a `connect` function, made with `defineConnector()` from `ferrydock/core`; the built-in ones are written the same way, in its own folder of this repository (`libs/connector-local`). A connector only moves bytes: ferrydock itself writes to a temporary name, reads samples of the copy back to verify it, renames without overwriting and refuses paths that leave the dock directory.
+A remote's `type` names its connector: `local` (a mounted disk, found by its marker) and `rclone` (another machine over ssh, S3, B2, Google Drive…) are built in. A connector is a zod schema of the remote's settings and a `connect` function, made with `defineConnector()` from `ferrydock/core`; the built-in ones are written the same way, each in its own folder of this repository (`libs/connector-<type>`). A connector only moves bytes: ferrydock itself writes to a temporary name, reads samples of the copy back to verify it, renames without overwriting and refuses paths that leave the dock directory.
+
+### rclone
+
+Needs [rclone](https://rclone.org/install/) on every machine that copies (`brew install rclone`); ferrydock runs it, it is not bundled.
+
+```sh
+# A disk in another machine: a host or an alias from ~/.ssh/config, no `rclone config` needed.
+ferrydock remote add nuc --type rclone ssh=nuc path=/mnt/wd/ferrydock
+# Any storage set up once with `rclone config` (here a remote named "b2" and the bucket "raw").
+ferrydock remote add cloud --type rclone path=b2:raw/ferrydock
+```
+
+- **Credentials** stay in rclone's own config on each machine, where the remote must have the same name; `ferrydock.config.json` only holds the name and the folder. rclone connection strings (`:s3,access_key_id=…:`) are refused, because the config is committed. Over ssh the login must work without a password (a key or an agent).
+- **Marker:** the dock directory gets the same `.ferrydock-remote.json` as a disk. While the disk in the other machine is not mounted the remote is not connected, so nothing lands in the empty mount point. One dock directory cannot be added twice, not even once as a mounted disk and once over the network: it is one copy.
+- **Verification** reads the samples back, about 12 MB per file. After an upload rclone also compares a full checksum where the storage has one (over ssh the other machine computes it).
+- **One ssh connection** is shared by all steps and closes itself a minute after the last use (its socket is `~/.ssh/ferrydock-…`). OpenSSH on Windows cannot do that, so there every step connects again.
+- **An interrupted transfer starts the file again**; finished files are kept.
+- The final rename is done by the storage. S3 has no rename, so it copies the object inside the bucket and deletes the first one, without sending the data again.
+
+### Your own connector
 
 ```ts
 // connectors/s3Connector.ts
@@ -110,7 +132,7 @@ List the module in the config, `"connectors": ["./connectors/s3Connector.ts"]` (
 ## Not yet
 
 - Previews of Blackmagic RAW (`.braw`) and R3D: ffmpeg cannot decode them.
-- An `ssh` connector (a NAS or the NUC by its alias from `~/.ssh/config`), transfer through `rsync` (to `.ferrydock.tmp`, verified remotely, then renamed).
+- Continuing an interrupted transfer over the network.
 - `verify [--full]`: read copies back from the disks.
 - Moving a docked file inside the repository (`mv` with its pointer works; the copies keep their old path).
 

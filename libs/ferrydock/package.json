@@ -56,6 +56,7 @@
   },
   "devDependencies": {
     "@ferrydock/connector-local": "workspace:*",
+    "@ferrydock/connector-rclone": "workspace:*",
     "@ferrydock/core": "workspace:*",
     "@types/luxon": "^3.7.6",
     "@types/node": "^22.14.0",

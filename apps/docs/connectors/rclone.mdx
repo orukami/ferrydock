@@ -1,0 +1,78 @@
+---
+title: 'SSH and cloud'
+description: 'A disk in another machine, S3, B2, Google Drive and more, through rclone.'
+icon: 'cloud'
+---
+
+The `rclone` connector docks files over the network: on another machine over SSH, or on any storage [rclone](https://rclone.org) can reach. ferrydock runs rclone, it is not bundled, so [install it](https://rclone.org/install/) on every machine that copies.
+
+```bash
+brew install rclone
+```
+
+## A disk in another machine
+
+```bash
+ferrydock remote add nuc --type rclone ssh=nuc path=/mnt/wd/ferrydock
+```
+
+- `ssh` is a host or an alias from your `~/.ssh/config`, or `user@host`. You do not need `rclone config`.
+- `ssh nuc` has to work without a password, with a key or an agent.
+- rclone does not have to be on the other machine, SSH with SFTP is enough.
+
+All steps share one SSH connection. It closes itself a minute after the last use; until then its socket is in `~/.ssh/ferrydock-…`.
+
+## S3, B2, Google Drive
+
+Set the storage up once with `rclone config`, then use the name you gave it there:
+
+```bash
+ferrydock remote add cloud --type rclone path=b2:raw/ferrydock
+```
+
+Here `b2` is the rclone remote, `raw` the bucket and `ferrydock` the folder in it.
+
+<Warning>
+  Keys stay in rclone's own config on each machine, where the remote must have the same name. `ferrydock.config.json` is committed, so a path with connection options such as `:s3,access_key_id=…:` is
+  refused.
+</Warning>
+
+## Settings
+
+```json ferrydock.config.json {3-8}
+{
+  "remotes": {
+    "nuc": {
+      "type": "rclone",
+      "id": "5b0c1f0e-6f0b-4f4e-9a57-0c3f4c1d2e88",
+      "ssh": "nuc",
+      "path": "/mnt/wd/ferrydock"
+    }
+  }
+}
+```
+
+| Setting | Required | Description                                                                           |
+| ------- | -------- | ------------------------------------------------------------------------------------- |
+| `id`    | Required | The id from the marker file. `remote add` fills it in.                                |
+| `path`  | Required | With `ssh`, an absolute path on that machine. Without it, `<rclone remote>:<folder>`. |
+| `ssh`   | Optional | The machine to connect to.                                                            |
+
+## Good to know
+
+- **The marker is the same as on a disk.** While the disk in the other machine is not mounted, the remote is not connected and nothing is written into the empty mount point.
+- **One folder is one copy.** A folder already added as a mounted disk cannot be added again over the network, because it would count as two copies.
+- **An interrupted copy starts again** with the next [`sync`](/commands/sync). Finished files are kept.
+- **Checking a copy** reads samples back, about 12 MB per large file, so [`drop`](/commands/drop) downloads that much from the remote.
+- **S3 has no rename.** The storage copies the object inside the bucket and deletes the first one; the data is not sent again.
+
+## Messages
+
+| Message                                       | What to do                                               |
+| --------------------------------------------- | -------------------------------------------------------- |
+| `rclone not found`                            | Install rclone on this machine.                          |
+| `no dock directory at … now`                  | Mount the disk on the other machine.                     |
+| `does ssh … work without a password?`         | Run that `ssh` command yourself and fix the login.       |
+| `The folder above … does not exist`           | Check the path. Only its last folder is created for you. |
+| `… is already the remote "…"`                 | Use the remote that is there.                            |
+| `rclone: ended by SIGTERM before it finished` | Something stopped rclone. Run the command again.         |
