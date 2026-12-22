@@ -1,0 +1,36 @@
+---
+title: 'remote add'
+description: 'Adds a disk, or any other place to dock files.'
+icon: 'hard-drive'
+---
+
+```bash
+ferrydock remote add <name> <path> [--primary]
+ferrydock remote add <name> --type <type> <key>=<value>… [--primary]
+```
+
+The first form adds a folder on a disk. The second one adds a remote of any [connector](/connectors/overview).
+
+## Options
+
+| Option          | Description                                                                                                                    |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `--primary`     | `add` copies new files here, see [Primary remotes](/concepts/remotes#primary-remotes). The first remote is primary without it. |
+| `--type <type>` | The connector. The settings then follow as `key=value`.                                                                        |
+
+## Examples
+
+```bash
+ferrydock remote add wd /Volumes/WD_4TB/ferrydock
+ferrydock remote add t7 /Volumes/SAMSUNG_T7/ferrydock --primary
+ferrydock remote add archive --type s3 bucket=raw prefix=film
+```
+
+`s3` in the last line stands for a connector you write yourself; only `local` is built in.
+
+## Good to know
+
+- Point the path at a folder for all your projects, such as `/Volumes/WD_4TB/ferrydock`. Each project gets its own folder inside it.
+- On a mounted disk, missing folders are created. A disk that is not mounted is refused.
+- A path inside the repository is refused, and so is a folder that is already a remote under another name.
+- There is no command to rename or remove a remote; edit `remotes` in the config. After a rename, run [`sync`](/commands/sync) with the disk connected, so the pointers record the copies under the new name.

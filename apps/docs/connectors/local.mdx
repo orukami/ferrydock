@@ -1,0 +1,44 @@
+---
+title: 'Local disk'
+description: 'External disks, internal drives and mounted network shares.'
+icon: 'hard-drive'
+---
+
+The `local` connector docks files in a folder on a mounted disk. It is the one [`ferrydock remote add <name> <path>`](/commands/remote-add) uses.
+
+```json ferrydock.config.json {3-8}
+{
+  "remotes": {
+    "wd": {
+      "type": "local",
+      "id": "e21344f0-c586-42e7-859e-6176195bb437",
+      "path": "/Volumes/WD_4TB/ferrydock",
+      "primary": true
+    }
+  }
+}
+```
+
+| Setting | Description                                                        |
+| ------- | ------------------------------------------------------------------ |
+| `id`    | The id from the marker file. `remote add` fills it in.             |
+| `path`  | Absolute path of the dock directory, where the disk was last seen. |
+
+## How a disk is recognised
+
+`remote add` writes `.ferrydock-remote.json` with a random `id` into the dock directory. ferrydock looks for that id at `path` first and then at the same path on every other mounted disk. So it still finds the disk after a rename, or when macOS mounts it as `/Volumes/WD_4TB 1`.
+
+Several repositories can use one disk. They share its marker.
+
+## Where disks are looked for
+
+| System | Directories                                            |
+| ------ | ------------------------------------------------------ |
+| macOS  | `/Volumes`                                             |
+| Linux  | `/media/<user>`, `/run/media/<user>`, `/media`, `/mnt` |
+
+Set `FERRYDOCK_VOLUME_ROOTS` to use other ones, separated by `:`.
+
+```bash
+FERRYDOCK_VOLUME_ROOTS=/srv/disks:/mnt ferrydock status
+```

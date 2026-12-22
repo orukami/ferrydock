@@ -1,0 +1,63 @@
+---
+title: 'Working with git'
+description: 'What to commit, what to keep out and how to move files over from git or Git LFS.'
+icon: 'code-branch'
+---
+
+## What goes into git
+
+| File                            | Commit it                        |
+| ------------------------------- | -------------------------------- |
+| `ferrydock.config.json`         | Yes                              |
+| `<file>.ferrydock.pointer.json` | Yes, and again after each `sync` |
+| `<file>.ferrydock.preview.jpg`  | Yes                              |
+| The docked file itself          | No                               |
+
+Run [`ferrydock hook install`](/commands/hook-install) once in every clone. The hook refuses a commit that would add a docked file or one matching [`track`](/concepts/track).
+
+## Docked files show as untracked
+
+ferrydock never touches `.gitignore`, so a docked file that is on your SSD is listed as untracked in `git status`.
+
+<Warning>
+  `git clean -fd` deletes untracked files, docked ones included. And `git add .` copies a large file into `.git` before the hook can refuse the commit.
+</Warning>
+
+Stage pointers by name, or ignore the large files yourself:
+
+```text .gitignore
+raw/**/*.mov
+raw/**/*.braw
+```
+
+## Move files out of git
+
+`add` refuses a file that git tracks. Hand it over like this:
+
+```bash
+git rm --cached -- raw/day1/A001_C004.mov
+ferrydock add raw/day1/A001_C004.mov
+```
+
+The file stays on your SSD, and the next commit removes it from the repository. Its older versions stay in git history.
+
+### From Git LFS
+
+<Steps>
+  <Step title="Pull the real files">
+    ```bash
+    git lfs pull
+    ```
+  </Step>
+  <Step title="Remove the pattern">Delete the line for these files from `.gitattributes`.</Step>
+  <Step title="Hand the files over">
+    ```bash
+    git rm --cached -- raw/day1/A001_C004.mov
+    ferrydock add raw/day1/A001_C004.mov
+    ```
+  </Step>
+</Steps>
+
+## In a fresh clone
+
+A clone has the config, the pointers and the previews, and none of the large files. Connect a disk and run [`ferrydock get`](/commands/get) for the files you need.

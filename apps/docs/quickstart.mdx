@@ -1,0 +1,105 @@
+---
+title: 'Quickstart'
+description: 'Dock the first clip on two disks, free the SSD and bring the clip back.'
+icon: 'rocket'
+---
+
+You need Node 20 or newer, a git repository and two external disks. ffmpeg is optional; with it, every video gets a [preview](/concepts/previews).
+
+<Steps>
+  <Step title="Install ferrydock">
+    ```bash
+    npm install -g ferrydock
+    ```
+  </Step>
+  <Step title="Create the config">
+    In the root of the repository:
+
+    ```bash
+    ferrydock init
+    ```
+
+    **What's happening here**
+
+    - It writes `ferrydock.config.json`, which you commit.
+    - The project is named after the repository. That is the folder your files get on every disk.
+    - A file needs 2 verified copies before ferrydock removes it from your SSD. Change that with `--min-copies`.
+
+  </Step>
+  <Step title="Add two disks">
+    ```bash
+    ferrydock remote add wd /Volumes/WD_4TB/ferrydock --primary
+    ferrydock remote add t7 /Volumes/SAMSUNG_T7/ferrydock --primary
+    ```
+
+    **What's happening here**
+
+    - `wd` and `t7` are names you choose. The path is a folder on the disk; ferrydock creates it.
+    - `--primary` means `ferrydock add` copies new files there. The first remote is primary even without the flag.
+    - Each folder gets a marker file, so ferrydock knows the disk again when it mounts under another name.
+
+  </Step>
+  <Step title="Say which files belong on the disks">
+    Change `track` in the config:
+
+    ```json ferrydock.config.json
+    "track": ["raw/**/*.{braw,mov}"],
+    ```
+
+    Then install the hook that keeps those files out of commits:
+
+    ```bash
+    ferrydock hook install
+    ```
+
+  </Step>
+  <Step title="Dock the files">
+    ```bash
+    ferrydock add
+    ```
+
+    ```text
+    raw/day1/A001_C004.mov → t7
+    raw/day1/A001_C004.mov → wd
+    ✓ raw/day1/A001_C004.mov  copied to t7, wd
+    ```
+
+    The clip is still on your SSD, now with its pointer and its preview next to it. Commit those two, by name:
+
+    ```bash
+    git add ferrydock.config.json '*.ferrydock.pointer.json' '*.ferrydock.preview.jpg'
+    git commit -m "Dock day 1"
+    ```
+
+  </Step>
+  <Step title="Free the SSD">
+    ```bash
+    ferrydock drop raw/
+    ```
+
+    ```text
+    ✓ raw/day1/A001_C004.mov  dropped, verified on t7, wd
+    ```
+
+    Both copies are checked on the disks at this moment. With one disk unplugged, the file stays:
+
+    ```text
+    ✗ raw/day1/A001_C004.mov: only 1 of 2 required copies verified.
+      t7: disk not connected (last seen at /Volumes/SAMSUNG_T7/ferrydock)
+    ```
+
+  </Step>
+  <Step title="Bring a clip back">
+    With either disk connected:
+
+    ```bash
+    ferrydock get raw/day1/A001_C004.mov
+    ```
+
+    ```text
+    raw/day1/A001_C004.mov ← wd
+    ✓ raw/day1/A001_C004.mov  from wd
+    ```
+
+  </Step>
+</Steps>

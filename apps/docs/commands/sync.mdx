@@ -1,0 +1,32 @@
+---
+title: 'sync'
+description: 'Copies every docked file to every connected disk that lacks it.'
+icon: 'arrows-rotate'
+---
+
+```bash
+ferrydock sync
+```
+
+Use it when a disk was unplugged during `add`, when you add a new one, or to fill a remote that is not primary. It takes no arguments and works on the whole repository.
+
+```text
+raw/day1/A001_C004.mov → nas
+raw/day1/A001_C005.mov ← t7
+raw/day1/A001_C005.mov → nas
+✓ raw/day1/A001_C004.mov  copied to nas from local  already on t7, wd
+✓ raw/day1/A001_C005.mov  copied to nas from t7  already on t7, wd
+```
+
+## Where the bytes come from
+
+The local file is used when it matches its pointer. Otherwise ferrydock takes a good copy from a connected remote and stages it in the system's temporary directory, one file at a time. You need free space there for the largest file.
+
+## Good to know
+
+- A copy that the pointer records and the disk lost is made again.
+- A different file on a remote is reported and never overwritten.
+- `sync` only adds copies. It never deletes a docked file from a remote.
+- It writes new copies into the pointers, so commit those afterwards.
+
+To do this for all your repositories at once, use [`global sync`](/commands/global-sync).

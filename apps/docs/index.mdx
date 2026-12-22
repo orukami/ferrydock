@@ -1,0 +1,71 @@
+---
+title: 'Introduction'
+description: 'Dock large files on your own disks and NAS, and keep small pointers in git.'
+icon: 'house'
+---
+
+ferrydock keeps RAW video and other large files out of git, on drives you own. Each file gets a small JSON pointer next to it. The pointer goes into git, the file goes to readable folders on the disks you name, and it leaves your SSD only once enough verified copies exist.
+
+There are no git filters, no folders named after hashes and no server. It is one CLI and two kinds of JSON.
+
+## What it looks like
+
+```bash
+# Copy new clips to every connected primary disk
+ferrydock add
+
+# Free the SSD, only when 2 copies are verified right now
+ferrydock drop raw/
+
+# Bring one clip back
+ferrydock get raw/day1/A001_C004.mov
+```
+
+On the disk, the clip is a normal file under its normal name, so you can open it without ferrydock:
+
+```text
+/Volumes/WD_4TB/ferrydock/film/raw/day1/A001_C004.mov
+```
+
+In the repository, two small files stay in its place: the pointer, with the size, a fingerprint and where the copies are, and a preview of the clip.
+
+```text
+raw/day1/A001_C004.mov.ferrydock.pointer.json
+raw/day1/A001_C004.mov.ferrydock.preview.jpg
+```
+
+<Frame caption="The preview of a 24-second test clip: 12 frames spread over its length, each with its timecode.">
+  <img src="/images/contact-sheet.jpg" alt="A contact sheet with a header reading A001_C004.mov, 00:00:24, 1920×1080, h264, above a 4 by 3 grid of frames labelled with their timecodes" />
+</Frame>
+
+## No disk has to hold everything
+
+Keep some files on disk A and others on disk B. When a disk is full, put it in a drawer as cold storage and go on with a new one. Every pointer says which disks hold its file, so you always know which one to plug in. See [Several disks](/concepts/several-disks).
+
+## Compared with Git LFS and git-annex
+
+|                          | ferrydock                                                        | Git LFS       | git-annex                               |
+| ------------------------ | ---------------------------------------------------------------- | ------------- | --------------------------------------- |
+| Where the files go       | Disks and NAS you name                                           | An LFS server | Remotes of many kinds                   |
+| Files on the storage     | Your folders and file names                                      | Named by hash | Usually named by a key made from a hash |
+| Git filters              | None                                                             | Yes           | Optional                                |
+| Older versions of a file | None: `add` refuses a changed file, you save it under a new name | Yes           | Yes                                     |
+
+Pick ferrydock for files that are written once and kept: camera originals, stills, exports. Pick one of the others when a large file changes and you need its history.
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Dock the first clip on two disks.
+  </Card>
+  <Card title="How it works" icon="gears" href="/how-it-works">
+    What is copied, what is verified and when.
+  </Card>
+  <Card title="Commands" icon="terminal" href="/commands/add">
+    Every command and its options.
+  </Card>
+  <Card title="Custom connectors" icon="plug" href="/connectors/custom">
+    Dock on storage ferrydock does not know yet.
+  </Card>
+</CardGroup>

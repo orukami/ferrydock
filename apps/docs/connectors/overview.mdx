@@ -1,0 +1,20 @@
+---
+title: 'Overview'
+description: 'How ferrydock reaches the places your files are docked on.'
+icon: 'plug'
+---
+
+A connector knows how to reach one kind of storage. The `type` of a [remote](/concepts/remotes) in the config names the connector it uses.
+
+| Type                         | Storage                                                     |
+| ---------------------------- | ----------------------------------------------------------- |
+| [`local`](/connectors/local) | A mounted disk or network share. Built in.                  |
+| Your own                     | Anything else, see [Custom connectors](/connectors/custom). |
+
+## Who does what
+
+A connector only moves bytes. ferrydock takes care of the safety around it, the same for every connector:
+
+- It writes each copy under a temporary name and reads samples back before the copy gets its real name.
+- It checks what is already on the remote and never asks to overwrite it.
+- It refuses paths that lead out of the dock directory.

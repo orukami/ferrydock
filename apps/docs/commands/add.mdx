@@ -1,0 +1,47 @@
+---
+title: 'add'
+description: 'Copies files to your primary disks and writes their pointers.'
+icon: 'arrow-up-from-bracket'
+---
+
+```bash
+ferrydock add [<path>…] [--no-preview]
+```
+
+Without paths, it docks every file that matches [`track`](/concepts/track) and has no pointer yet. With paths, it takes those files and everything in those folders, whether `track` covers them or not.
+
+```text
+raw/day1/A001_C004.mov → t7
+raw/day1/A001_C004.mov → wd
+✓ raw/day1/A001_C004.mov  copied to t7, wd
+```
+
+The file stays on your SSD. [`drop`](/commands/drop) removes it later.
+
+## Options
+
+| Option         | Description                                  |
+| -------------- | -------------------------------------------- |
+| `--no-preview` | Do not write [previews](/concepts/previews). |
+
+## When a disk is not connected
+
+`add` copies to the primary remotes that are connected and names the ones it skipped. Once the missing disk is back, finish the job with either of these:
+
+```bash
+ferrydock sync       # every docked file, every connected remote
+ferrydock add raw/   # these files, primary remotes only
+```
+
+`ferrydock add` without paths does not do that: it looks only for files that have no pointer.
+
+## When a file is refused
+
+One refused file never stops the others. The command then ends with exit code 1.
+
+| Reason                                  | What to do                                                       |
+| --------------------------------------- | ---------------------------------------------------------------- |
+| git already tracks it                   | [Move it out of git](/concepts/git#move-files-out-of-git).       |
+| It is a Git LFS pointer, not the file   | Run `git lfs pull` first.                                        |
+| It changed since it was docked          | Save the new file under a new name; ferrydock keeps no versions. |
+| A different file is already on the disk | Look at both and rename one. ferrydock does not overwrite.       |

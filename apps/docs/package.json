@@ -1,0 +1,12 @@
+{
+  "name": "@ferrydock/docs",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "mint dev --host --no-open --port 8071",
+    "broken-links": "mint broken-links"
+  },
+  "devDependencies": {
+    "mint": "^4.2.687"
+  }
+}

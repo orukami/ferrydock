@@ -1,0 +1,23 @@
+---
+title: 'hook install'
+description: 'Installs the git pre-commit hook that keeps large files out of commits.'
+icon: 'anchor'
+---
+
+```bash
+ferrydock hook install
+```
+
+It writes a `pre-commit` hook that runs [`ferrydock check`](/commands/check). Git does not share hooks between clones, so run it once in each one. Worktrees of one clone share the hook.
+
+## With husky, lefthook or your own hook
+
+ferrydock never overwrites a hook it did not write. Add this line to yours:
+
+```bash
+ferrydock check
+```
+
+## Without ferrydock on the machine
+
+The hook also looks for ferrydock in `node_modules/.bin`. When it finds none, it prints a warning and lets the commit through, so it never blocks someone who does not use ferrydock.

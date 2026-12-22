@@ -1,0 +1,39 @@
+---
+title: 'check'
+description: 'Fails when a commit would add a file git should not hold.'
+icon: 'circle-check'
+---
+
+```bash
+ferrydock check [--all]
+```
+
+The [pre-commit hook](/commands/hook-install) runs it for you. It needs no disk, so it works with everything unplugged.
+
+```text
+ferrydock: 1 files belong on your disks, not in git:
+  ✗ raw/day1/A001_C004.mov  137.1 MB  (matches "track")
+
+Take them out of git and dock them:  git rm --cached -- <file>…  then  ferrydock add <file>…
+A file that should stay in git: leave it out with "!<glob>" in "track" (or raise "maxGitFileSizeMb").
+```
+
+## What it refuses
+
+- A file that matches [`track`](/concepts/track).
+- A file that is already docked, which means a pointer lies next to it.
+- A file larger than `maxGitFileSizeMb`, when the [config](/concepts/config) sets it.
+
+## Options
+
+| Option  | Description                                                               |
+| ------- | ------------------------------------------------------------------------- |
+| `--all` | Check every file git holds, not only the newly staged ones. Meant for CI. |
+
+## In CI
+
+`git commit --no-verify` skips the hook, so check the whole repository in CI too:
+
+```yaml .github/workflows/ci.yml
+- run: npx ferrydock check --all
+```

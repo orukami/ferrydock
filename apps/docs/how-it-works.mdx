@@ -1,0 +1,62 @@
+---
+title: 'How it works'
+description: 'What is copied, what is verified and what ferrydock refuses to do.'
+icon: 'gears'
+---
+
+ferrydock is a CLI that copies files between your working copy and your disks and writes down where the copies are. Nothing runs in the background, and git does not need to know about it.
+
+## The life of a file
+
+```mermaid
+flowchart LR
+    A["New clip on the SSD"] -->|add| B["Clip on the SSD,<br/>copies on primary disks,<br/>pointer in git"]
+    B -->|sync| C["Copies on every<br/>connected disk"]
+    B -->|drop| D["Only the pointer<br/>on the SSD"]
+    C -->|drop| D
+    D -->|get| B
+```
+
+<Steps>
+  <Step title="add copies it">
+    The file is copied to every connected primary remote, one after the other. Each copy is recorded in the pointer right after it lands, so an interrupted run keeps what it finished.
+  </Step>
+  <Step title="sync fills in the rest">
+    A disk that was unplugged, a new one or a NAS catches up. The file does not have to be on your machine: one connected disk is enough as the source.
+  </Step>
+  <Step title="drop frees the SSD">
+    The local file is deleted only when enough copies are verified on connected disks at that moment. The pointer stays.
+  </Step>
+  <Step title="get brings it back">
+    The file is restored from the first connected remote with a good copy, with its original modification time, so editing apps can relink it.
+  </Step>
+</Steps>
+
+## How a copy is written
+
+1. The file is streamed to `<name>.ferrydock.tmp` on the disk and flushed to the device.
+2. ferrydock reads samples of that copy back and compares the size and the fingerprint.
+3. Only then is it renamed to its real name. A file that is already there is never replaced.
+
+If the cable is pulled in the middle, the disk may be left with a `.ferrydock.tmp` file, but never with half a clip under its real name. `get` works the same way in the other direction.
+
+## The fingerprint
+
+Hashing a 100 GB clip in full takes minutes, so ferrydock samples it: SHA-256 of the file's size plus 4 MiB from the start, the middle and the end. Files up to 12 MiB are read whole.
+
+<Warning>
+  A fingerprint tells two clips apart and catches a cut-off copy. It does not notice a damaged byte between the samples. A check that reads whole copies is [not available yet](/limitations).
+</Warning>
+
+## What ferrydock refuses to do
+
+- **Overwrite a file.** A different file already on a disk stops the copy. A local file that differs from its pointer is never replaced by `get`.
+- **Drop on trust.** What the pointer says about copies is not enough for `drop`; they have to be there now.
+- **Drop your edits.** A local file whose fingerprint no longer matches its pointer is not deleted.
+- **Fill your system disk by mistake.** `remote add` refuses a path under `/Volumes` whose disk is not mounted.
+- **Leave the dock directory.** A path in a pointer that points outside it is refused.
+
+## Keep in mind
+
+- `minCopies` counts remotes, not physical disks. Two folders on the same disk count as two copies, so give each remote its own disk.
+- ferrydock keeps no versions. Save a changed file under a new name.

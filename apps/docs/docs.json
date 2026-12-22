@@ -1,0 +1,80 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "ferrydock",
+  "description": "Dock large files on your own disks and NAS, and keep small pointers in git.",
+  "colors": {
+    "primary": "#2F6F9F",
+    "light": "#6BAAD6",
+    "dark": "#245A82"
+  },
+  "background": {
+    "color": {
+      "light": "#F4F7F9",
+      "dark": "#12181D"
+    }
+  },
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg",
+    "href": "/"
+  },
+  "favicon": "/favicon.svg",
+  "thumbnails": {
+    "appearance": "dark",
+    "background": "/images/og-background.png"
+  },
+  "contextual": {
+    "options": ["copy", "view", "claude", "chatgpt"],
+    "display": "header"
+  },
+  "navigation": {
+    "global": {
+      "anchors": [
+        {
+          "anchor": "GitHub",
+          "icon": "github",
+          "href": "https://github.com/orukami/ferrydock"
+        },
+        {
+          "anchor": "npm",
+          "icon": "npm",
+          "href": "https://www.npmjs.com/package/ferrydock"
+        }
+      ]
+    },
+    "groups": [
+      {
+        "group": "Getting started",
+        "pages": ["index", "quickstart", "how-it-works"]
+      },
+      {
+        "group": "Concepts",
+        "pages": ["concepts/config", "concepts/track", "concepts/pointers", "concepts/remotes", "concepts/several-disks", "concepts/previews", "concepts/git"]
+      },
+      {
+        "group": "Commands",
+        "pages": [
+          "commands/init",
+          "commands/remote-add",
+          "commands/add",
+          "commands/status",
+          "commands/get",
+          "commands/sync",
+          "commands/global-sync",
+          "commands/drop",
+          "commands/check",
+          "commands/hook-install"
+        ]
+      },
+      {
+        "group": "Connectors",
+        "pages": ["connectors/overview", "connectors/local", "connectors/custom"]
+      },
+      {
+        "group": "Other",
+        "pages": ["limitations", "contributing", "changelog"]
+      }
+    ]
+  }
+}

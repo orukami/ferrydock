@@ -1,0 +1,26 @@
+---
+title: 'init'
+description: 'Creates ferrydock.config.json.'
+icon: 'file-circle-plus'
+---
+
+```bash
+ferrydock init [--project <name>] [--min-copies <n>]
+```
+
+Run it in the root of the repository: the config is written to the current directory. An existing config is never overwritten.
+
+## Options
+
+| Option             | Default               | Description                                                                            |
+| ------------------ | --------------------- | -------------------------------------------------------------------------------------- |
+| `--project <name>` | The repository's name | The folder on every remote, see [The project name](/concepts/config#the-project-name). |
+| `--min-copies <n>` | `2`                   | Verified copies a file needs before `drop` removes it. A whole number from 1.          |
+
+## Example
+
+```bash
+ferrydock init --project film
+```
+
+Next, add a disk with [`remote add`](/commands/remote-add) and install the [pre-commit hook](/commands/hook-install).

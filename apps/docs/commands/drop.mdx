@@ -1,0 +1,36 @@
+---
+title: 'drop'
+description: 'Removes local files that have enough verified copies.'
+icon: 'broom'
+---
+
+```bash
+ferrydock drop <path>…
+```
+
+Name the files or folders to remove from your SSD, or use `.` for the whole repository.
+
+```text
+✓ raw/day1/A001_C004.mov  dropped, verified on t7, wd
+```
+
+The pointer and the preview stay. [`get`](/commands/get) brings the file back.
+
+## When a file is dropped
+
+All of this has to be true at that moment:
+
+1. The local file matches its pointer.
+2. At least [`minCopies`](/concepts/config) copies are on connected remotes.
+3. Each of those copies has the right size and [fingerprint](/how-it-works#the-fingerprint), read from the disk now.
+
+Otherwise the file stays, and the output says why:
+
+```text
+✗ raw/day1/A001_C004.mov: only 1 of 2 required copies verified.
+  t7: disk not connected (last seen at /Volumes/SAMSUNG_T7/ferrydock)
+```
+
+With the default of 2 copies, at least two disks have to be connected.
+
+<Warning>The file is deleted, not moved to the Trash.</Warning>

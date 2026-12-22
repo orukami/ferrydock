@@ -1,0 +1,52 @@
+---
+title: 'Changelog'
+description: 'What changed in each release of ferrydock.'
+icon: 'clock-rotate-left'
+---
+
+<Update label="0.6.0" description="December 21, 2026">
+  - `init` and `add` no longer write to `.gitignore`. A ferrydock block an older version wrote there is left as it is and can be deleted.
+  - [`check`](/commands/check) also refuses a docked file that `track` does not cover, so the [pre-commit hook](/commands/hook-install) keeps every docked file out of commits.
+
+  **Upgrading from 0.5.0:** run `ferrydock hook install` in every clone that does not have the hook yet.
+</Update>
+
+<Update label="0.5.0" description="December 20, 2026">
+  - New command [`sync`](/commands/sync): copies every docked file to every connected remote that lacks it, from the local file or another connected remote.
+</Update>
+
+<Update label="0.4.1" description="December 20, 2026">
+  - New option `--version` (`-V`) prints the installed version.
+  - An unknown option prints a short message that points to `--help`.
+</Update>
+
+<Update label="0.4.0" description="December 20, 2026">
+  - New command [`check`](/commands/check): fails when a commit would add a file that belongs on your disks. `check --all` goes through every file git holds, for CI.
+  - New command [`hook install`](/commands/hook-install): writes the git pre-commit hook that runs `check`.
+  - New config option [`maxGitFileSizeMb`](/concepts/config): `check` also refuses new files over this size.
+</Update>
+
+<Update label="0.3.0" description="December 20, 2026">
+  - A glob in [`track`](/concepts/track) that starts with `!` leaves files out.
+  - `add` without paths skips files that git or Git LFS holds and says how to hand them over. A Git LFS pointer whose file was never pulled is not docked in its place.
+  - [`status`](/commands/status) lists the skipped files apart and shows the first 3. `status --verbose` lists them all.
+</Update>
+
+<Update label="0.2.1" description="December 20, 2026">
+  - `init` names the project after the repository, so all its worktrees share one folder on the disks.
+  - [`remote add`](/commands/remote-add) creates missing folders at any depth on a mounted disk, and notes a path that ends in the project name.
+  - Fixed: `status` and `add` skipped files in hidden folders.
+</Update>
+
+<Update label="0.2.0" description="December 20, 2026">
+  - New config option [`track`](/concepts/track): globs of the files ferrydock looks after. `add` without paths docks the matching ones that have no pointer yet, and `status` lists them as not docked.
+</Update>
+
+<Update label="0.0.1" description="December 20, 2026">
+  The first release.
+
+  - Commands `init`, `remote add`, `add`, `status`, `get` and `drop`.
+  - Docking on [local disks](/connectors/local), recognised by a marker file even after a rename.
+  - [Contact sheet previews](/concepts/previews) of videos and stills.
+  - [Custom connectors](/connectors/custom) with `defineConnector()` from `ferrydock/core`.
+</Update>

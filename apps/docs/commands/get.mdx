@@ -1,0 +1,29 @@
+---
+title: 'get'
+description: 'Brings docked files back from a connected disk.'
+icon: 'download'
+---
+
+```bash
+ferrydock get [<path>…] [--from <remote>]
+```
+
+Without paths, it restores every docked file of the repository. Name files or folders to get only those. A file does not have to be on your SSD to be named.
+
+```text
+raw/day1/A001_C004.mov ← wd
+✓ raw/day1/A001_C004.mov  from wd
+```
+
+## Options
+
+| Option            | Description                        |
+| ----------------- | ---------------------------------- |
+| `--from <remote>` | Take copies only from this remote. |
+
+## Good to know
+
+- The first connected remote with a good copy is used. A copy that is missing or fails verification is skipped and the next remote is tried.
+- The file gets its real name only after it matches the pointer.
+- A file that is already here is left alone. One that differs from its pointer is reported and never overwritten.
+- The modification time is kept, so editing apps can relink the clip.

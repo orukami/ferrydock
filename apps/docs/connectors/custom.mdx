@@ -1,0 +1,116 @@
+---
+title: 'Custom connectors'
+description: 'Write a connector for storage ferrydock does not know.'
+icon: 'code'
+---
+
+A connector is a [zod](https://zod.dev) schema of the remote's settings and a `connect` function, put together with `defineConnector()` from `ferrydock/core`. The built-in one is written the same way.
+
+## Example
+
+This connector docks files in a plain folder that is always there, without a marker file.
+
+<Steps>
+  <Step title="Install the packages in your repository">
+    ```bash
+    npm install --save-dev ferrydock zod
+    ```
+
+    The connector file imports both, so a global install of ferrydock is not enough.
+
+  </Step>
+  <Step title="Write the connector">
+    ```ts connectors/folderConnector.ts
+    import { existsSync } from 'node:fs';
+    import { copyFile, mkdir, rename, stat, unlink, utimes } from 'node:fs/promises';
+    import { dirname } from 'node:path';
+    import { defineConnector, readFileRanges, resolveInsideDir } from 'ferrydock/core';
+    import { z } from 'zod';
+
+    const copyWithTime = async (from: string, to: string) => {
+      await mkdir(dirname(to), { recursive: true });
+      await copyFile(from, to);
+
+      const { atime, mtime } = await stat(from);
+
+      await utimes(to, atime, mtime);
+    };
+
+    export const folderConnector = defineConnector({
+      schema: z.object({ type: z.literal('folder'), dir: z.string().startsWith('/') }),
+      connect: async ({ params: { dir } }) => {
+        if (!existsSync(dir)) {
+          return { status: 'unavailable', reason: `${dir} does not exist` };
+        }
+
+        const inside = (path: string) => resolveInsideDir({ dir, relativePath: path });
+
+        return {
+          status: 'available',
+          connection: {
+            location: dir,
+            stat: async ({ path }) => (existsSync(inside(path)) ? { size: (await stat(inside(path))).size } : null),
+            readRanges: ({ path, ranges }) => readFileRanges({ path: inside(path), ranges }),
+            upload: ({ localPath, path }) => copyWithTime(localPath, inside(path)),
+            download: ({ path, localPath }) => copyWithTime(inside(path), localPath),
+            rename: async ({ from, to }) => {
+              if (existsSync(inside(to))) {
+                throw new Error(`${inside(to)} already exists`);
+              }
+
+              await rename(inside(from), inside(to));
+            },
+            remove: ({ path }) => unlink(inside(path)),
+          },
+        };
+      },
+    });
+    ```
+
+    TypeScript runs as it is, there is nothing to build.
+
+  </Step>
+  <Step title="List it in the config">
+    ```json ferrydock.config.json
+    "connectors": ["./connectors/folderConnector.ts"],
+    ```
+
+    Use a path from the repository root that starts with `./`, or the name of a package. Every connector the module exports is added. One with the type of a built-in connector replaces it.
+
+  </Step>
+  <Step title="Add a remote">
+    ```bash
+    ferrydock remote add archive --type folder dir=/srv/archive
+    ```
+  </Step>
+</Steps>
+
+## The definition
+
+| Field     | Required | Description                                                                                            |
+| --------- | -------- | ------------------------------------------------------------------------------------------------------ |
+| `schema`  | Required | A zod object with the remote's settings. Its literal `type` is the name used in the config.            |
+| `connect` | Required | Gets `{ name, params, context }`. Returns the connection, or why the remote is unavailable.            |
+| `setup`   | Optional | Runs during `remote add`. Turns what the user typed into the settings to save and prepares the remote. |
+
+Return `{ status: 'unavailable', reason }` when a disk is unplugged or a host is offline, with a reason the user can act on. `context` holds `rootDir`, the root of the repository, and `volumeRoots`, the directories disks are mounted in.
+
+Values from `remote add` arrive as strings. Use `z.coerce.number()` for a number.
+
+## The connection
+
+Every `path` is relative to the root of the remote.
+
+| Member       | Arguments             | What it does                                                                             |
+| ------------ | --------------------- | ---------------------------------------------------------------------------------------- |
+| `location`   |                       | Where the remote is, as text for messages.                                               |
+| `stat`       | `{ path }`            | Returns `{ size }`, or `null` when there is no such file.                                |
+| `readRanges` | `{ path, ranges }`    | Returns a `Buffer` for each `{ offset, length }`, in order.                              |
+| `upload`     | `{ localPath, path }` | Writes a local file to the remote and creates the folders it needs.                      |
+| `download`   | `{ path, localPath }` | Writes a file from the remote to a local path. Keep the modification time.               |
+| `rename`     | `{ from, to }`        | Renames a file. It must fail when `to` exists.                                           |
+| `remove`     | `{ path }`            | Deletes a file. ferrydock calls it only for its own temporary files after a failed copy. |
+
+<Warning>
+  Never write passwords or keys into the config, it is committed. Read them from the environment inside `connect`.
+</Warning>

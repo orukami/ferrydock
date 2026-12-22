@@ -1,0 +1,51 @@
+---
+title: 'Previews'
+description: 'See what a clip holds while every disk is unplugged.'
+icon: 'images'
+---
+
+When ferrydock docks a video, it also writes `<file>.ferrydock.preview.jpg`: frames spread evenly over the clip, each with its timecode, under a line with the name, length, resolution and codec. Commit it with the pointer, and Finder or GitHub shows what is in the folder.
+
+<Frame>
+  <img src="/images/contact-sheet.jpg" alt="A contact sheet with a header reading A001_C004.mov, 00:00:24, 1920×1080, h264, above a 4 by 3 grid of frames labelled with their timecodes" />
+</Frame>
+
+A still image that ffmpeg can read (PNG, JPEG, TIFF and others) gets one small frame. Nothing is scaled up.
+
+## Requirements
+
+Previews need `ffmpeg` and `ffprobe` on your `PATH`. On macOS:
+
+```bash
+brew install ffmpeg
+```
+
+Without them, or with a file they cannot read, the file is docked without a preview. A failed preview never fails `add`. To make a missing one later, name the file again while it is on your SSD and a primary disk is connected: `ferrydock add raw/day1/A001_C004.mov`.
+
+<Note>ffmpeg cannot decode Blackmagic RAW (`.braw`) or R3D, so these are docked without a preview.</Note>
+
+## Settings
+
+```json ferrydock.config.json
+{
+  "preview": {
+    "enabled": true,
+    "columns": 4,
+    "rows": 3,
+    "width": 1280,
+    "stillWidth": 320,
+    "quality": 70
+  }
+}
+```
+
+| Option       | Type      | Default | Description                                                       |
+| ------------ | --------- | ------- | ----------------------------------------------------------------- |
+| `enabled`    | `boolean` | `true`  | Write previews at all.                                            |
+| `columns`    | `number`  | `4`     | Frames per row, 1 to 10.                                          |
+| `rows`       | `number`  | `3`     | Rows of frames, 1 to 10.                                          |
+| `width`      | `number`  | `1280`  | Width of a video's sheet in pixels, 320 to 3840.                  |
+| `stillWidth` | `number`  | `320`   | Width of a still image's preview in pixels, 64 to 3840.           |
+| `quality`    | `number`  | `70`    | JPEG quality, 30 to 95. At 70 a 4 × 3 sheet is around 150–300 KB. |
+
+New settings apply to new previews. An existing one is kept; delete it and add the file again to replace it. Skip previews for one run with `ferrydock add --no-preview`.

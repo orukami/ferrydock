@@ -1,0 +1,44 @@
+---
+title: 'status'
+description: 'Shows where every docked file is and what is short of copies.'
+icon: 'list-check'
+---
+
+```bash
+ferrydock status [<path>…] [--verbose]
+```
+
+```text
+Remotes:
+  ○ t7 (primary)  disk not connected (last seen at /Volumes/SAMSUNG_T7/ferrydock)
+  ● wd (primary)  /Volumes/WD_4TB/ferrydock
+
+Files (copies needed: 2):
+  ✓ local   2/2  raw/day1/A001_C004.mov  137.1 MB  00:00:24  (t7), wd
+  ✓ pointer 2/2  raw/day1/A001_C005.mov  1.5 MB  00:00:12  (t7), wd
+
+2 files, 0 short of copies, 1 only as pointers, 0 changed locally.
+(name) = remote not connected now.
+```
+
+## Reading the output
+
+| Mark      | Meaning                                                       |
+| --------- | ------------------------------------------------------------- |
+| `●` / `○` | The remote is connected / not connected.                      |
+| `✓` / `⚠` | The file has enough copies / fewer than `minCopies`.          |
+| `local`   | The file is on this machine.                                  |
+| `pointer` | Only its pointer is here. [`get`](/commands/get) restores it. |
+| `CHANGED` | The local file differs from its pointer.                      |
+| `2/2`     | Recorded copies out of `minCopies`.                           |
+| `(t7)`    | A copy on a remote that is not connected now.                 |
+
+Below the files, `status` lists what matches [`track`](/concepts/track) and is not docked yet, and the first few files it skips because git or Git LFS holds them.
+
+<Note>Copies are counted from the pointers. `status` does not read them back from the disks; `drop` does.</Note>
+
+## Options
+
+| Option            | Description                                     |
+| ----------------- | ----------------------------------------------- |
+| `--verbose`, `-v` | List every skipped file instead of the first 3. |

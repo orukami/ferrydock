@@ -1,0 +1,48 @@
+---
+title: 'Several disks'
+description: 'No disk has to hold everything. Every pointer says where the copies are.'
+icon: 'layer-group'
+---
+
+You do not need one disk big enough for all your files. Some can be backed up on disk A and others on disk B, and when you buy a new disk, you go on there. Nothing has to be moved first.
+
+```text
+raw/2025-wedding/   → wd, t7      full, at home in a drawer
+raw/2026-film/      → t9, nas     the disks you use now
+```
+
+This works because ferrydock keeps track of each file on its own. Its [pointer](/concepts/pointers) lists every disk that holds a copy and the path on it, and the pointer is in git, so you can look it up with every disk unplugged.
+
+## Use the disk you have with you
+
+Connect a disk and run [`ferrydock add`](/commands/add). New files go to the primary disks that are connected at that moment. It does not matter that older files are not on that disk, or would not fit there.
+
+With one disk connected you get one copy. The file stays on your SSD until it has [`minCopies`](/concepts/config) verified copies, so add it to a second disk before you [`drop`](/commands/drop) it.
+
+## Full disks become cold storage
+
+When a disk is full and you rarely open what is on it, put it in a drawer:
+
+1. Set `"primary": false` for it in the config, so `add` no longer copies there.
+2. Leave it in `remotes`. ferrydock needs it to find the files on it later.
+3. Unplug it.
+
+Its files still count as backed up. In [`status`](/commands/status), the name of a disk that is not connected is in brackets:
+
+```text
+✓ pointer 2/2  raw/2025-wedding/A001_C004.mov  137.1 MB  00:00:24  (t7), (wd)
+```
+
+## Find the right disk later
+
+Ask for the file. When its disks are not connected, [`get`](/commands/get) names the ones to plug in:
+
+```text
+✗ raw/2025-wedding/A001_C004.mov: no usable copy.
+  t7: disk not connected (last seen at /Volumes/SAMSUNG_T7/ferrydock)
+  wd: disk not connected (last seen at /Volumes/WD_4TB/ferrydock)
+```
+
+<Warning>
+  [`sync`](/commands/sync) and [`global sync`](/commands/global-sync) do the opposite: they copy every docked file to every connected disk. Do not run them with a disk connected that should hold only a part.
+</Warning>

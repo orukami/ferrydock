@@ -1,0 +1,38 @@
+---
+title: 'Remotes'
+description: 'The disks your files are docked on, and which of them get new files first.'
+icon: 'hard-drive'
+---
+
+A remote is a place where files are docked: a folder on an external disk, on a mounted NAS or on storage reached by a [custom connector](/connectors/custom). Add one with [`ferrydock remote add`](/commands/remote-add).
+
+## One disk, many projects
+
+A remote's path is the root for every project on that disk, not the folder of one project. Each repository gets its own folder under it:
+
+```text
+/Volumes/WD_4TB/ferrydock/
+├── .ferrydock-remote.json
+├── film/
+│   └── raw/day1/A001_C004.mov
+└── wedding/
+    └── raw/ceremony/B001_C001.mov
+```
+
+Paths under the project folder mirror the repository, hidden folders included. Finder shows hidden folders after you press Cmd+Shift+period.
+
+## Primary remotes
+
+`primary` decides who gets new files right away.
+
+|                       | `"primary": true`         | `"primary": false`        |
+| --------------------- | ------------------------- | ------------------------- |
+| `ferrydock add`       | Copies new files here     | Leaves it alone           |
+| `ferrydock sync`      | Copies missing files here | Copies missing files here |
+| Counts to `minCopies` | Yes                       | Yes                       |
+
+Make the disks on your desk primary and leave an office NAS without it: `add` stays quick and `sync` fills the NAS when you are there. The first remote you add is primary on its own; the others need `--primary`. You can change the value in the config later.
+
+## Connected or not
+
+Every command that works with copies checks which remotes are reachable when it runs. `add`, `sync` and `status` name an unplugged disk and work with the others. When a disk mounts under a different name, ferrydock [finds it by its marker](/connectors/local#how-a-disk-is-recognised).

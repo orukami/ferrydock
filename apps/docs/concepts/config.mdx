@@ -1,0 +1,45 @@
+---
+title: 'Config'
+description: 'Every option of ferrydock.config.json.'
+icon: 'sliders'
+---
+
+`ferrydock.config.json` sits in the root of the repository and is committed. [`ferrydock init`](/commands/init) creates it with the defaults written out, and [`ferrydock remote add`](/commands/remote-add) adds the disks.
+
+```json ferrydock.config.json
+{
+  "version": 1,
+  "project": "film",
+  "minCopies": 2,
+  "track": ["raw/**/*.{braw,mov}", "stills/**/*.png"],
+  "remotes": {
+    "wd": {
+      "type": "local",
+      "id": "e21344f0-c586-42e7-859e-6176195bb437",
+      "path": "/Volumes/WD_4TB/ferrydock",
+      "primary": true
+    }
+  }
+}
+```
+
+| Option             | Type       | Default  | Description                                                                                             |
+| ------------------ | ---------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| `version`          | `1`        | Required | Version of the config format.                                                                           |
+| `project`          | `string`   | Required | The folder on every remote that holds this repository's files.                                          |
+| `minCopies`        | `number`   | `2`      | Verified copies a file needs before [`drop`](/commands/drop) removes it locally. 1 or more.             |
+| `track`            | `string[]` | `[]`     | Globs of the files ferrydock looks after, see [Tracked files](/concepts/track).                         |
+| `maxGitFileSizeMb` | `number`   | None     | [`check`](/commands/check) also refuses a new file larger than this, even one `track` does not cover.   |
+| `preview`          | `object`   | Enabled  | Settings of the contact sheets, see [Previews](/concepts/previews).                                     |
+| `connectors`       | `string[]` | `[]`     | Modules with [custom connectors](/connectors/custom): a path from the repository root or a package name. |
+| `remotes`          | `object`   | `{}`     | Where files can be docked, by name, see [Remotes](/concepts/remotes).                                   |
+
+Names of projects and remotes use letters, digits, `.`, `_` and `-`, and start with a letter or a digit.
+
+## The project name
+
+A file lands at `<remote path>/<project>/<path in the repository>`. `init` takes the name from the `origin` remote, or from the folder that holds `.git` when there is no `origin`. Every git worktree of one repository therefore uses the same folder on the disks.
+
+<Warning>
+  Choose the name before you dock the first file. Copies made earlier stay in the old folder, and only new ones go to the new one.
+</Warning>

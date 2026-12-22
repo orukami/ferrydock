@@ -1,0 +1,27 @@
+---
+title: 'global sync'
+description: 'Runs sync in every repository on this machine.'
+icon: 'globe'
+---
+
+```bash
+ferrydock global sync
+```
+
+Plug in two disks, run this from any directory, and they catch up on each other for all your projects.
+
+```text
+▸ film  /Users/me/Movies/film
+✓ raw/day1/A001_C004.mov  copied to nas from t7  already on t7, wd
+· raw/day1/A001_C005.mov  already on nas, t7, wd
+```
+
+## Which repositories it covers
+
+Every repository where you ran a ferrydock command at least once. The list is in `~/.config/ferrydock/projects.json`, or under `$XDG_CONFIG_HOME` when it is set. It stays on this machine. Linked git worktrees are left out, because the main checkout covers the same files.
+
+## Good to know
+
+- A repository with no connected remote, or one that no longer exists, is skipped.
+- A failure in one repository never stops the others. The command then ends with exit code 1.
+- Pointers change in each repository that got a new copy. Commit them there.

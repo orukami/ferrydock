@@ -1,3 +1,5 @@
 packages:
+  # The documentation site (Mintlify), private.
+  - 'apps/*'
   # ferrydock (published) and the private packages it bundles: core and one package per connector.
   - 'libs/*'

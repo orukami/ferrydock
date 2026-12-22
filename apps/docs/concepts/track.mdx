@@ -1,0 +1,32 @@
+---
+title: 'Tracked files'
+description: 'Tell ferrydock which files belong on your disks.'
+icon: 'filter'
+---
+
+`track` is a list of globs, matched from the repository root:
+
+```json ferrydock.config.json {2}
+{
+  "track": ["raw/**/*.{braw,mov}", "stills/**/*.png", "!raw/old-project/**"]
+}
+```
+
+- `**` matches any number of folders, `*` anything within one name, `{mov,braw}` either of the two.
+- A glob that starts with `!` leaves files out.
+
+## What it changes
+
+| Command                              | With `track`                                              |
+| ------------------------------------ | --------------------------------------------------------- |
+| [`add`](/commands/add) without paths | Docks every matching file that has no pointer yet.        |
+| [`status`](/commands/status)         | Lists matching files without a pointer as not docked yet. |
+| [`check`](/commands/check)           | Refuses a commit that would add a matching file.          |
+
+Files that match nothing, like `notes.txt` next to the clips, stay in git as usual. You can still dock any file by naming it: `ferrydock add exports/final.mov`.
+
+## Files that are skipped
+
+- **Files git already tracks**, Git LFS included. `status` counts them, see [Move files out of git](/concepts/git#move-files-out-of-git).
+- **Git LFS pointers whose file was never pulled.** Docking one would save a small text file instead of your video. Run `git lfs pull` first.
+- **Hidden files**, ferrydock's own files, and everything in `.git` and `node_modules`.
