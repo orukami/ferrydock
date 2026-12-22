@@ -60,7 +60,7 @@ ferrydock status
 }
 ```
 
-- `fingerprint` (`fp1`): SHA-256 of the size plus 4 MiB from the start, the middle and the end. Identifies a clip in milliseconds; a full checksum comes with `verify --full`.
+- `fingerprint` (`fp1`): SHA-256 of the size plus 4 MiB from the start, the middle and the end. Identifies a clip in milliseconds without reading it whole. The price: a change that keeps the size and misses the samples (a damaged byte, a file rewritten in place) is not noticed.
 - `locations[*].path` is relative to the remote's dock directory.
 
 ### `<file>.ferrydock.preview.jpg` (next to each video, committed)
@@ -133,7 +133,6 @@ List the module in the config, `"connectors": ["./connectors/s3Connector.ts"]` (
 
 - Previews of Blackmagic RAW (`.braw`) and R3D: ffmpeg cannot decode them.
 - Continuing an interrupted transfer over the network.
-- `verify [--full]`: read copies back from the disks.
 - Moving a docked file inside the repository (`mv` with its pointer works; the copies keep their old path).
 
 ## Development

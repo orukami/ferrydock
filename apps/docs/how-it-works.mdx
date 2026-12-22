@@ -45,14 +45,14 @@ If the cable is pulled in the middle, the disk may be left with a `.ferrydock.tm
 Hashing a 100 GB clip in full takes minutes, so ferrydock samples it: SHA-256 of the file's size plus 4 MiB from the start, the middle and the end. Files up to 12 MiB are read whole.
 
 <Warning>
-  A fingerprint tells two clips apart and catches a cut-off copy. It does not notice a damaged byte between the samples. A check that reads whole copies is [not available yet](/limitations).
+  A fingerprint tells two clips apart and catches a cut-off copy. It does not notice a damaged byte between the samples, see [Speed over a full check](/limitations#speed-over-a-full-check).
 </Warning>
 
 ## What ferrydock refuses to do
 
 - **Overwrite a file.** A different file already on a disk stops the copy. A local file that differs from its pointer is never replaced by `get`.
 - **Drop on trust.** What the pointer says about copies is not enough for `drop`; they have to be there now.
-- **Drop your edits.** A local file whose fingerprint no longer matches its pointer is not deleted.
+- **Drop your edits.** A local file whose fingerprint no longer matches its pointer is not deleted. An edit [outside the samples](/limitations#speed-over-a-full-check) is not noticed.
 - **Fill your system disk by mistake.** `remote add` refuses a path under `/Volumes` whose disk is not mounted.
 - **Leave the dock directory.** A path in a pointer that points outside it is refused.
 

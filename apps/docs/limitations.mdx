@@ -4,11 +4,29 @@ description: 'What ferrydock does not do yet.'
 icon: 'road-barrier'
 ---
 
-- **No full check of the copies.** ferrydock compares [samples](/how-it-works#the-fingerprint), not every byte. A `verify` command that reads whole copies back is planned.
+- **Files are compared by samples**, not by every byte, see [Speed over a full check](#speed-over-a-full-check).
 - **No resumed transfers.** A copy [over the network](/connectors/rclone) that was interrupted starts that file again.
 - **No previews of `.braw` and R3D.** ffmpeg cannot decode them.
 - **No versions.** A file that changed since it was docked is refused. Save it under a new name.
 - **Moved files keep their old path on the disks.** The pointer still leads to them.
 - **No Windows.** Disks are looked for only where macOS and Linux mount them.
+
+## Speed over a full check
+
+ferrydock recognises a file by its size and three [samples](/how-it-works#the-fingerprint), 12 MiB in total. Comparing every byte would mean reading each copy whole: minutes for 100 GB on a fast disk, and for a remote in the cloud a download of the whole file. With samples, a check takes about the same time for any size.
+
+The price is that a change is missed when the size stays the same **and** none of the samples is touched:
+
+| What happened to a file over 12 MiB                               | Noticed?                                      |
+| ----------------------------------------------------------------- | --------------------------------------------- |
+| The copy was cut off                                              | Always, the size differs                      |
+| A video was exported or edited again                              | Practically always, the size and start change |
+| A PSD, a project or an archive was saved again                    | Almost always, the size usually changes       |
+| A file was rewritten in place, such as a database or a disk image | Often not, the size stays the same            |
+| A single byte went bad on the disk                                | Almost never                                  |
+
+Files up to 12 MiB are read whole, so every change in them is noticed.
+
+For camera originals, stills and exports this is a good trade. Do not dock files that programs rewrite in place, and keep at least two copies on different disks. If you need proof that every byte is intact, compare full checksums with another tool, such as `shasum -a 256`.
 
 Something missing, or should it work another way? See [Issues and ideas](/contributing).
