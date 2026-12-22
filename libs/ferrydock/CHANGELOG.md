@@ -1,5 +1,12 @@
 # ferrydock
 
+## 0.7.0
+
+### Minor Changes
+
+- d150173: Add `ferrydock global sync`: runs `sync` in every repository on this machine that a ferrydock command ran in, from any directory, so connected disks catch up on each other for all projects at once.
+- 8314c60: Add the built-in `rclone` connector: dock files on another machine over ssh (`remote add nuc --type rclone ssh=nuc path=/mnt/wd/ferrydock`) or on any rclone remote such as S3, B2 or Google Drive (`path=b2:raw/ferrydock`). The same dock directory can no longer be added under two connector types.
+
 ## 0.6.0
 
 ### Minor Changes
